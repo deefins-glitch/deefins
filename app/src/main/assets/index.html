@@ -354,6 +354,93 @@
     grid-template-columns: repeat(7, 1fr);
     grid-template-rows: repeat(6, 1fr);
   }
+  .days-grid.fixed-row-h {
+    grid-template-rows: repeat(6, var(--cell-row-h));
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .hol-tag {
+    position: absolute;
+    top: 50%;
+    right: 2px;
+    transform: translateY(-50%);
+    font-size: 8px;
+    font-weight: 700;
+    color: #D32F2F;
+    max-width: calc(100% - 22px);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1.1;
+    pointer-events: none;
+    z-index: 1;
+  }
+  .hol-tag.left {
+    right: auto;
+    left: 2px;
+  }
+  /* Quick 1-click shift picker modal */
+  .qs-list {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    background: #FFF;
+  }
+  .qs-row {
+    width: 100%;
+    border: none;
+    background: #FFF;
+    padding: 13px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    text-align: left;
+    cursor: pointer;
+    border-bottom: 1px solid #F1F5F9;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .qs-row:last-child { border-bottom: none; }
+  .qs-row:active { background: #F8FAFC; }
+  .qs-row-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .qs-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: 1px solid rgba(0,0,0,0.15);
+    flex-shrink: 0;
+  }
+  .qs-row.current {
+    background: #EFF6FF;
+  }
+  .qs-anchor-card {
+    width: 100%;
+    border: 1px solid #DBEAFE;
+    background: #F8FAFC;
+    border-radius: 12px;
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    text-align: left;
+    cursor: pointer;
+  }
+  .qs-anchor-card:active { background: #EFF6FF; }
+  .qs-footer {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
 
   /* 2-Zone Calendar Day Cell: Top Date/Weekday Strip + Bottom Shift Body */
   .day-cell {
@@ -1392,6 +1479,162 @@
     { step: 9, label: "9호봉", range: "24년이상" }
   ];
 
+  // 2025~2050년 대한민국 음력 공휴일(설날·부처님오신날·추석) 양력 기준표
+  const KR_LUNAR_HOLIDAYS = {
+    2025: { seollal: "2025-01-29", buddha: "2025-05-05", chuseok: "2025-10-06" },
+    2026: { seollal: "2026-02-17", buddha: "2026-05-24", chuseok: "2026-09-25" },
+    2027: { seollal: "2027-02-07", buddha: "2027-05-13", chuseok: "2027-09-15" },
+    2028: { seollal: "2028-01-27", buddha: "2028-05-02", chuseok: "2028-10-03" },
+    2029: { seollal: "2029-02-13", buddha: "2029-05-20", chuseok: "2029-09-22" },
+    2030: { seollal: "2030-02-03", buddha: "2030-05-09", chuseok: "2030-09-12" },
+    2031: { seollal: "2031-01-23", buddha: "2031-05-28", chuseok: "2031-10-01" },
+    2032: { seollal: "2032-02-11", buddha: "2032-05-16", chuseok: "2032-09-19" },
+    2033: { seollal: "2033-01-31", buddha: "2033-05-06", chuseok: "2033-09-08" },
+    2034: { seollal: "2034-02-19", buddha: "2034-05-25", chuseok: "2034-09-27" },
+    2035: { seollal: "2035-02-08", buddha: "2035-05-15", chuseok: "2035-09-16" },
+    2036: { seollal: "2036-01-28", buddha: "2036-05-03", chuseok: "2036-10-04" },
+    2037: { seollal: "2037-02-15", buddha: "2037-05-22", chuseok: "2037-09-24" },
+    2038: { seollal: "2038-02-04", buddha: "2038-05-11", chuseok: "2038-09-13" },
+    2039: { seollal: "2039-01-24", buddha: "2039-04-30", chuseok: "2039-10-02" },
+    2040: { seollal: "2040-02-12", buddha: "2040-05-18", chuseok: "2040-09-21" },
+    2041: { seollal: "2041-02-01", buddha: "2041-05-07", chuseok: "2041-09-10" },
+    2042: { seollal: "2042-01-22", buddha: "2042-05-26", chuseok: "2042-09-28" },
+    2043: { seollal: "2043-02-10", buddha: "2043-05-16", chuseok: "2043-09-17" },
+    2044: { seollal: "2044-01-30", buddha: "2044-05-05", chuseok: "2044-10-05" },
+    2045: { seollal: "2045-02-17", buddha: "2045-05-24", chuseok: "2045-09-25" },
+    2046: { seollal: "2046-02-06", buddha: "2046-05-13", chuseok: "2046-09-15" },
+    2047: { seollal: "2047-01-26", buddha: "2047-05-02", chuseok: "2047-10-04" },
+    2048: { seollal: "2048-02-14", buddha: "2048-05-20", chuseok: "2048-09-22" },
+    2049: { seollal: "2049-02-02", buddha: "2049-05-09", chuseok: "2049-09-11" },
+    2050: { seollal: "2050-01-23", buddha: "2050-05-28", chuseok: "2050-09-30" }
+  };
+
+  // 확정/예정 주요 공직선거일·임시공휴일 기본값 (설정에서 자유롭게 해제/추가 가능)
+  const KR_SPECIAL_PUBLIC_HOLIDAYS = {
+    "2025-01-27": "임시공휴일",
+    "2025-06-03": "대통령선거",
+    "2026-06-03": "지방선거",
+    "2028-04-12": "국회의원선거",
+    "2030-06-05": "지방선거"
+  };
+
+  const holidayYearCache = {};
+
+  function computeKoreanHolidaysForYear(year) {
+    if (holidayYearCache[year]) return holidayYearCache[year];
+    const map = {};
+    const addH = (iso, name) => {
+      if (!map[iso]) map[iso] = name;
+      else if (!map[iso].includes(name)) map[iso] += "·" + name;
+    };
+    const dowOf = iso => {
+      const [y, m, d] = iso.split("-").map(Number);
+      return new Date(y, m - 1, d).getDay();
+    };
+    const nextNonHolidayWeekday = startIso => {
+      let cur = addDaysIso(startIso, 1);
+      while (dowOf(cur) === 0 || dowOf(cur) === 6 || !!map[cur]) {
+        cur = addDaysIso(cur, 1);
+      }
+      return cur;
+    };
+
+    // 1. 양력 고정 공휴일 (연도 제한 없음)
+    const solarFixed = [
+      { m: 1,  d: 1,  name: "신정",       sub: false },
+      { m: 3,  d: 1,  name: "삼일절",     sub: true  },
+      { m: 5,  d: 5,  name: "어린이날",   sub: true  },
+      { m: 6,  d: 6,  name: "현충일",     sub: false },
+      { m: 8,  d: 15, name: "광복절",     sub: true  },
+      { m: 10, d: 3,  name: "개천절",     sub: true  },
+      { m: 10, d: 9,  name: "한글날",     sub: true  },
+      { m: 12, d: 25, name: "성탄절",     sub: true  }
+    ];
+    solarFixed.forEach(s => addH(formatIso(year, s.m, s.d), s.name));
+
+    // 2. 음력 공휴일 (2025~2050년)
+    const lun = KR_LUNAR_HOLIDAYS[year];
+    const seollalDays = [];
+    const chuseokDays = [];
+    if (lun) {
+      const sPrev = addDaysIso(lun.seollal, -1);
+      const sNext = addDaysIso(lun.seollal, 1);
+      seollalDays.push(sPrev, lun.seollal, sNext);
+      addH(sPrev, "설날연휴");
+      addH(lun.seollal, "설날");
+      addH(sNext, "설날연휴");
+
+      addH(lun.buddha, "부처님오신날");
+
+      const cPrev = addDaysIso(lun.chuseok, -1);
+      const cNext = addDaysIso(lun.chuseok, 1);
+      chuseokDays.push(cPrev, lun.chuseok, cNext);
+      addH(cPrev, "추석연휴");
+      addH(lun.chuseok, "추석");
+      addH(cNext, "추석연휴");
+    }
+
+    // Check previous/next year's Seollal spillover (e.g., 12/31)
+    const nextLun = KR_LUNAR_HOLIDAYS[year + 1];
+    if (nextLun) {
+      const nPrev = addDaysIso(nextLun.seollal, -1);
+      if (nPrev.startsWith(year + "-")) addH(nPrev, "설날연휴");
+    }
+
+    // 3. 기본 선거일/확정 임시공휴일
+    Object.keys(KR_SPECIAL_PUBLIC_HOLIDAYS).forEach(iso => {
+      if (iso.startsWith(year + "-")) addH(iso, KR_SPECIAL_PUBLIC_HOLIDAYS[iso]);
+    });
+
+    // 4. 대체공휴일 자동 계산 (공휴일에 관한 법률 기준)
+    // 4a. 설날·추석 연휴: 일요일 또는 다른 공휴일과 겹치면 다음 비공휴일 평일
+    [seollalDays, chuseokDays].forEach(group => {
+      if (!group.length) return;
+      const needsSub = group.some(iso => dowOf(iso) === 0 || (map[iso] && map[iso].includes("·")));
+      if (needsSub) {
+        const subIso = nextNonHolidayWeekday(group[group.length - 1]);
+        addH(subIso, "대체공휴일");
+      }
+    });
+
+    // 4b. 부처님오신날: 토·일요일 또는 다른 공휴일과 겹치면 다음 비공휴일 평일
+    if (lun) {
+      const bDow = dowOf(lun.buddha);
+      if (bDow === 0 || bDow === 6 || (map[lun.buddha] && map[lun.buddha].includes("·"))) {
+        const subIso = nextNonHolidayWeekday(lun.buddha);
+        addH(subIso, "대체공휴일");
+      }
+    }
+
+    // 4c. 삼일절·어린이날·광복절·개천절·한글날·성탄절: 토·일요일 또는 다른 공휴일과 겹치면 다음 비공휴일 평일
+    solarFixed.forEach(s => {
+      if (!s.sub) return;
+      const iso = formatIso(year, s.m, s.d);
+      const dw = dowOf(iso);
+      const overlapped = map[iso] && map[iso].includes("·");
+      if (dw === 0 || dw === 6 || overlapped) {
+        // Avoid double substitute when already handled by Buddha/Chuseok overlap on same day
+        const subIso = nextNonHolidayWeekday(iso);
+        // Check if a substitute already exists right next to it from the overlapping holiday
+        const prevSub = addDaysIso(iso, 1);
+        if (overlapped && (map[prevSub] === "대체공휴일" || (dw === 6 && map[addDaysIso(iso, 2)] === "대체공휴일"))) return;
+        addH(subIso, "대체공휴일");
+      }
+    });
+
+    holidayYearCache[year] = map;
+    return map;
+  }
+
+  function getHolidayName(iso) {
+    if (!state.displayOptions || !state.displayOptions.showHolidays) return null;
+    if (state.disabledHolidays && state.disabledHolidays[iso]) return null;
+    if (state.customHolidays && state.customHolidays[iso]) return state.customHolidays[iso];
+    const y = Number(iso.slice(0, 4));
+    const builtIn = computeKoreanHolidaysForYear(y);
+    return builtIn[iso] || null;
+  }
+
   function getTodayParts() {
     const d = new Date();
     return { y: d.getFullYear(), m: d.getMonth() + 1, d: d.getDate() };
@@ -1403,7 +1646,7 @@
 
   function defaultTypography() {
     return {
-      shift: { size: 14, weight: 800, offsetX: 0, offsetY: 0 },
+      shift: { size: 14, weight: 800, offsetX: 0, offsetY: 0, rowHeight: 0 },
       date: { size: 12, weight: 600, anchor: "top-left", offsetX: 0, offsetY: 0 },
       sub: { visible: true, size: 11, weight: 600, anchor: "bottom-left", offsetX: 0, offsetY: 0, color: "#4B5563" },
       weekday: {
@@ -1483,7 +1726,9 @@
       showStartTime: true,
       showMemoDot: true,
       showAnchorBadge: true,
-      showResetBadge: false
+      showResetBadge: false,
+      showHolidays: true,
+      showHolidayName: true
     };
   }
 
@@ -1493,7 +1738,7 @@
       subRules[c] = { amTime: "", amMemo: "", pmTime: "", pmMemo: "" };
     });
     return {
-      schemaVersion: 5,
+      schemaVersion: 6,
       profileName: "나",
       layoutMode: "auto",
       anchors: [
@@ -1515,6 +1760,8 @@
       annualLeave: defaultAnnualLeave(),
       displayOptions: defaultDisplayOptions(),
       fixedNote: "",
+      customHolidays: {},
+      disabledHolidays: {},
       colleagues: [],
       alarmLeadMin: 60
     };
@@ -1622,7 +1869,7 @@
     return {
       ...base,
       ...parsed,
-      schemaVersion: 5,
+      schemaVersion: 6,
       anchors: Array.isArray(parsed.anchors) && parsed.anchors.length ? parsed.anchors : base.anchors,
       monthlySub: (parsed.monthlySub && typeof parsed.monthlySub === "object") ? parsed.monthlySub : base.monthlySub,
       subRules: { ...base.subRules, ...(parsed.subRules || {}) },
@@ -1633,6 +1880,8 @@
       dateColors,
       annualLeave,
       displayOptions: { ...defaultDisplayOptions(), ...(parsed.displayOptions || {}) },
+      customHolidays: (parsed.customHolidays && typeof parsed.customHolidays === "object") ? { ...parsed.customHolidays } : {},
+      disabledHolidays: (parsed.disabledHolidays && typeof parsed.disabledHolidays === "object") ? { ...parsed.disabledHolidays } : {},
       colleagues: Array.isArray(parsed.colleagues) ? parsed.colleagues : []
     };
   }
@@ -1706,6 +1955,8 @@
     r.setProperty("--shift-stroke", strokeForWeight(t.shift.weight, sSz));
     r.setProperty("--shift-x", t.shift.offsetX + "px");
     r.setProperty("--shift-y", t.shift.offsetY + "px");
+    const rh = Number(t.shift.rowHeight) || 0;
+    r.setProperty("--cell-row-h", rh > 0 ? (rh + "px") : "auto");
 
     const dSz = Number(t.date.size) || 12;
     r.setProperty("--date-size", dSz + "px");
@@ -2082,7 +2333,9 @@
     const cell = document.createElement("div");
     cell.className = "day-cell" + (isToday ? " today" : "");
 
-    const defaultStripBg = info.stripBgOverride || dateStripBgForDow(info.dow);
+    const holName = !isPreview ? getHolidayName(info.iso) : (info.holidayName || null);
+    const isHol = !!holName;
+    const defaultStripBg = info.stripBgOverride || (isHol ? (dc.sunStripBg || "#FCE4E8") : dateStripBgForDow(info.dow));
     const shiftBg = info.bgColor || "#FFFFFF";
 
     let stripBg = defaultStripBg;
@@ -2130,7 +2383,7 @@
     numEl.textContent = String(info.d);
     if (!isToday) {
       if (info.dateColor) numEl.style.color = info.dateColor;
-      else if (info.dow === 0) numEl.style.color = "var(--date-sun)";
+      else if (info.dow === 0 || isHol) numEl.style.color = "var(--date-sun)";
       else if (info.dow === 6) numEl.style.color = "var(--date-sat)";
       else numEl.style.color = "var(--date-mid)";
     }
@@ -2149,6 +2402,11 @@
       rBadge.className = "reset-badge" + (dAnchor === "top-right" ? " left" : "");
       rBadge.textContent = "리셋";
       strip.appendChild(rBadge);
+    } else if (isHol && state.displayOptions.showHolidayName) {
+      const hTag = document.createElement("span");
+      hTag.className = "hol-tag" + (dAnchor === "top-right" ? " left" : "");
+      hTag.textContent = holName;
+      strip.appendChild(hTag);
     }
     cell.appendChild(strip);
 
@@ -2193,7 +2451,7 @@
     if (!isPreview) {
       cell.addEventListener("click", () => {
         if (swipeMoved) return;
-        openDayEditor(info);
+        openQuickShiftModal(info);
       });
     }
     return cell;
@@ -2267,7 +2525,7 @@
     pane.appendChild(buildWeekdayRowEl());
 
     const grid = document.createElement("div");
-    grid.className = "days-grid";
+    grid.className = "days-grid" + ((Number(state.typography.shift.rowHeight) || 0) > 0 ? " fixed-row-h" : "");
     const total = daysInMonth(ym.y, ym.m);
     const firstDow = new Date(ym.y, ym.m - 1, 1).getDay();
 
@@ -2676,7 +2934,7 @@
     else if (settingsPage === "date-colors") { titleEl.textContent = "요일 · 날짜 · 화면 색상"; renderDateColorsSettings(box); }
     else if (settingsPage === "annual") { titleEl.textContent = "연차 설정"; renderAnnualSettings(box); }
     else if (settingsPage === "anchors") { titleEl.textContent = "패턴 · 기준일"; renderAnchorsSettings(box); }
-    else if (settingsPage === "display") { titleEl.textContent = "화면 · 보기"; renderDisplaySettings(box); }
+    else if (settingsPage === "display") { titleEl.textContent = "공휴일 · 화면 · 보기"; renderDisplaySettings(box); }
   }
 
   function makeMenuRow({ icon, iconBg, iconColor, title, sub, target }) {
@@ -2723,7 +2981,8 @@
     const alStepTxt = state.annualLeave.hireDate ? (() => { const sd = calcServiceDuration(state.annualLeave.hireDate, TODAY_ISO); return sd && sd.step > 0 ? ` · ${sd.step}호봉` : ""; })() : " · 입사일 미입력";
     g3.appendChild(makeMenuRow({ icon: "연", iconBg: "#FFF3E0", iconColor: "#C2410C", title: "연차 설정", sub: `${alSum.bounds.resetMonth}월 리셋(${alSum.bounds.shortLabel})${alStepTxt} · 잔여 ${fmtNum(alSum.remaining)}일`, target: "annual" }));
     g3.appendChild(makeMenuRow({ icon: "주", iconBg: "#E0E7FF", iconColor: "#3730A3", title: "패턴 · 기준일", sub: `5-1-5-1 기준일 ${state.anchors.length}개 · 월별 1일 보조 설정`, target: "anchors" }));
-    g3.appendChild(makeMenuRow({ icon: "화", iconBg: "#F1F5F9", iconColor: "#334155", title: "화면 · 보기", sub: `폴더블 보기(${state.layoutMode === "auto" ? "자동" : (state.layoutMode === "dual" ? "2달" : "1달")}) · 배지·시간 표시`, target: "display" }));
+    const chCnt = Object.keys(state.customHolidays || {}).length;
+    g3.appendChild(makeMenuRow({ icon: "공", iconBg: "#FEE2E2", iconColor: "#B91C1C", title: "공휴일 · 화면 · 보기", sub: `2050년 공휴일(${state.displayOptions.showHolidays ? "ON" : "OFF"})${chCnt ? ` · 임시 ${chCnt}건` : ""} · 폴더블·배지`, target: "display" }));
     box.appendChild(g3);
   }
 
@@ -2735,6 +2994,16 @@
     box.appendChild(makeSliderCard({ label: "폰트 진하기", value: s.weight, min: 300, max: 900, step: 100, defaultVal: 800, formatter: v => `${v} (${WEIGHT_NAMES[v] || ""})`, onChange: v => { s.weight = v; saveState(); applyVisualVars(); } }));
     box.appendChild(makeSliderCard({ label: "가로 위치 (X: 음수=왼쪽, 양수=오른쪽)", value: s.offsetX, min: -24, max: 24, step: 1, unit: "px", defaultVal: 0, onChange: v => { s.offsetX = v; saveState(); applyVisualVars(); } }));
     box.appendChild(makeSliderCard({ label: "세로 위치 (Y: 음수=위, 양수=아래)", value: s.offsetY, min: -24, max: 24, step: 1, unit: "px", defaultVal: 0, onChange: v => { s.offsetY = v; saveState(); applyVisualVars(); } }));
+    box.appendChild(makeSliderCard({
+      label: "근무 칸 높이 (0=화면 자동 맞춤, 직접 지정 시 스크롤)",
+      value: Number(s.rowHeight) || 0,
+      min: 0,
+      max: 140,
+      step: 4,
+      defaultVal: 0,
+      formatter: v => Number(v) === 0 ? "자동 맞춤" : `${v}px`,
+      onChange: v => { s.rowHeight = v === 0 ? 0 : Math.max(44, v); saveState(); applyVisualVars(); }
+    }));
     const rBtn = document.createElement("button"); rBtn.className = "btn btn-outline btn-block"; rBtn.textContent = "근무 글자 설정 기본값으로";
     rBtn.addEventListener("click", () => { state.typography.shift = defaultTypography().shift; saveState(); renderSettingsPage(); showToast("기본값으로 복원했습니다."); });
     box.appendChild(rBtn);
@@ -2749,6 +3018,16 @@
     box.appendChild(makeSliderCard({ label: "날짜 폰트 진하기", value: d.weight, min: 300, max: 900, step: 100, defaultVal: 600, formatter: v => `${v} (${WEIGHT_NAMES[v] || ""})`, onChange: v => { d.weight = v; saveState(); applyVisualVars(); } }));
     box.appendChild(makeSliderCard({ label: "가로 미세 위치 (X)", value: d.offsetX, min: -24, max: 24, step: 1, unit: "px", defaultVal: 0, onChange: v => { d.offsetX = v; saveState(); applyVisualVars(); } }));
     box.appendChild(makeSliderCard({ label: "세로 미세 위치 (Y)", value: d.offsetY, min: -24, max: 24, step: 1, unit: "px", defaultVal: 0, onChange: v => { d.offsetY = v; saveState(); applyVisualVars(); } }));
+    box.appendChild(makeSliderCard({
+      label: "날짜 칸(상단 날짜줄) 높이",
+      value: Number(state.dateColors.stripHeight) || 22,
+      min: 16,
+      max: 48,
+      step: 1,
+      unit: "px",
+      defaultVal: 22,
+      onChange: v => { state.dateColors.stripHeight = v; saveState(); applyVisualVars(); }
+    }));
     const rBtn = document.createElement("button"); rBtn.className = "btn btn-outline btn-block"; rBtn.textContent = "날짜 숫자 설정 기본값으로";
     rBtn.addEventListener("click", () => { state.typography.date = defaultTypography().date; saveState(); renderSettingsPage(); showToast("기본값으로 복원했습니다."); });
     box.appendChild(rBtn);
@@ -3142,7 +3421,7 @@
     box.appendChild(sCard);
 
     // Strip height + divider toggle
-    box.appendChild(makeSliderCard({ label: "상단 날짜줄 높이", value: dc.stripHeight, min: 16, max: 34, step: 1, unit: "px", defaultVal: 22, onChange: v => { dc.stripHeight = v; saveState(); applyVisualVars(); } }));
+    box.appendChild(makeSliderCard({ label: "상단 날짜줄(날짜 칸) 높이", value: dc.stripHeight, min: 16, max: 48, step: 1, unit: "px", defaultVal: 22, onChange: v => { dc.stripHeight = v; saveState(); applyVisualVars(); } }));
 
     const brdCard = document.createElement("div"); brdCard.className = "ctrl-card"; brdCard.style.padding = "8px 12px";
     const tRow = document.createElement("div"); tRow.className = "toggle-row"; tRow.style.background = "transparent";
@@ -3692,9 +3971,12 @@
 
   function renderDisplaySettings(box) {
     box.appendChild(makeAnchorCard("폴더블 화면 보기 모드", [{ value: "auto", label: "자동(폭 기준)" }, { value: "single", label: "1달(접힘)" }, { value: "dual", label: "2달(펼침)" }], state.layoutMode, val => { state.layoutMode = val; saveState(); }));
+
     const card = document.createElement("div"); card.className = "ctrl-card";
-    card.innerHTML = `<div class="card-title">달력 칸 표시 옵션</div>`;
+    card.innerHTML = `<div class="card-title">공휴일 · 달력 칸 표시 옵션</div>`;
     [
+      { key: "showHolidays", title: "대한민국 공휴일 · 대체공휴일 자동 적용", desc: "양력(연도 무제한) + 음력(2025~2050년 설날·추석·부처님오신날) 자동 적용" },
+      { key: "showHolidayName", title: "공휴일 이름 표시", desc: "날짜 오른쪽에 공휴일 명칭 표시 (예: 설날, 대체공휴일)" },
       { key: "showStartTime", title: "출근 시간 표시", desc: "보조 시간표에 입력한 출근 시간을 근무 아래 표시" },
       { key: "showMemoDot", title: "메모 점 표시", desc: "메모가 있는 날 우하단에 보라색 점 표시" },
       { key: "showAnchorBadge", title: "기준일 '시작' 배지", desc: "새 5-1-5-1 기준일 날짜에 '시작' 배지 표시" },
@@ -3709,6 +3991,65 @@
       r.appendChild(sw); card.appendChild(r);
     });
     box.appendChild(card);
+
+    // Custom Holiday Add / Disable Card
+    const holCard = document.createElement("div"); holCard.className = "ctrl-card";
+    holCard.innerHTML = `<div class="card-title">임시공휴일 · 회사휴무일 직접 관리</div><div class="muted" style="margin-bottom:10px;">정부에서 새로 지정한 임시공휴일, 선거일, 창립기념일 등을 직접 추가하거나, 자동 공휴일을 특정 날짜만 해제할 수 있습니다.</div>`;
+
+    const addRow = document.createElement("div"); addRow.className = "inline-2col"; addRow.style.marginBottom = "8px";
+    const hDateInp = document.createElement("input"); hDateInp.type = "date"; hDateInp.className = "input"; hDateInp.value = formatIso(currentYM.y, currentYM.m, 1);
+    const hNameInp = document.createElement("input"); hNameInp.className = "input"; hNameInp.placeholder = "예: 임시공휴일, 창립기념일";
+    addRow.appendChild(hDateInp); addRow.appendChild(hNameInp);
+    holCard.appendChild(addRow);
+
+    const hBtnRow = document.createElement("div"); hBtnRow.style.display = "flex"; hBtnRow.style.gap = "6px"; hBtnRow.style.marginBottom = "10px";
+    const hAddBtn = document.createElement("button"); hAddBtn.className = "btn btn-primary btn-sm"; hAddBtn.style.flex = "1"; hAddBtn.textContent = "+ 임시공휴일 추가";
+    hAddBtn.addEventListener("click", () => {
+      const iso = hDateInp.value.trim();
+      const nm = hNameInp.value.trim() || "임시공휴일";
+      if (!iso) { showToast("날짜를 선택해 주세요."); return; }
+      if (!state.customHolidays) state.customHolidays = {};
+      if (state.disabledHolidays) delete state.disabledHolidays[iso];
+      state.customHolidays[iso] = nm;
+      saveState(); renderSettingsPage();
+      showToast(`${iso} '${nm}' 추가 완료`);
+    });
+    const hDisBtn = document.createElement("button"); hDisBtn.className = "btn btn-outline btn-sm"; hDisBtn.textContent = "이 날짜 공휴일 해제";
+    hDisBtn.addEventListener("click", () => {
+      const iso = hDateInp.value.trim();
+      if (!iso) { showToast("날짜를 선택해 주세요."); return; }
+      if (!state.disabledHolidays) state.disabledHolidays = {};
+      if (state.customHolidays) delete state.customHolidays[iso];
+      state.disabledHolidays[iso] = true;
+      saveState(); renderSettingsPage();
+      showToast(`${iso} 공휴일 표시를 해제했습니다.`);
+    });
+    hBtnRow.appendChild(hAddBtn); hBtnRow.appendChild(hDisBtn);
+    holCard.appendChild(hBtnRow);
+
+    const customKeys = Object.keys(state.customHolidays || {}).sort();
+    const disabledKeys = Object.keys(state.disabledHolidays || {}).sort();
+    if (customKeys.length === 0 && disabledKeys.length === 0) {
+      const emp = document.createElement("div"); emp.className = "muted";
+      emp.textContent = "직접 추가하거나 해제한 공휴일이 없습니다.";
+      holCard.appendChild(emp);
+    } else {
+      customKeys.forEach(iso => {
+        const row = document.createElement("div"); row.className = "list-item";
+        row.innerHTML = `<div><div style="font-size:13px;font-weight:800;">${iso} <span class="badge off">${escapeHtml(state.customHolidays[iso])}</span></div><div class="muted">직접 추가한 임시공휴일</div></div>`;
+        const del = document.createElement("button"); del.className = "btn btn-danger btn-sm"; del.textContent = "삭제";
+        del.addEventListener("click", () => { delete state.customHolidays[iso]; saveState(); renderSettingsPage(); showToast("삭제했습니다."); });
+        row.appendChild(del); holCard.appendChild(row);
+      });
+      disabledKeys.forEach(iso => {
+        const row = document.createElement("div"); row.className = "list-item";
+        row.innerHTML = `<div><div style="font-size:13px;font-weight:800;">${iso} <span class="badge">해제됨</span></div><div class="muted">자동 공휴일 표시 제외</div></div>`;
+        const res = document.createElement("button"); res.className = "btn btn-outline btn-sm"; res.textContent = "복원";
+        res.addEventListener("click", () => { delete state.disabledHolidays[iso]; saveState(); renderSettingsPage(); showToast("공휴일 표시를 복원했습니다."); });
+        row.appendChild(res); holCard.appendChild(row);
+      });
+    }
+    box.appendChild(holCard);
 
     const resetStyleBtn = document.createElement("button"); resetStyleBtn.className = "btn btn-danger btn-block";
     resetStyleBtn.textContent = "폰트 · 위치 · 색상 · 요일 설정만 초기화";
@@ -3725,6 +4066,144 @@
   /* =====================================================
      MODALS (DAY EDITOR, SUB PICKER, ANCHOR, SUB RULES)
   ===================================================== */
+  function openQuickShiftModal(info) {
+    const holName = getHolidayName(info.iso);
+    const titleSub = holName ? ` · ${holName}` : "";
+    openModal(`근무 변경 (${info.m}월 ${info.d}일 ${WEEKDAYS[info.dow]}${titleSub})`, body => {
+      const list = document.createElement("div");
+      list.className = "qs-list";
+
+      function applyQuick(opt) {
+        if (opt.kind === "reset") {
+          delete state.overrides[info.iso];
+        } else {
+          const prev = state.overrides[info.iso] || {};
+          state.overrides[info.iso] = {
+            ...prev,
+            customLabel: opt.label,
+            working: opt.working,
+            leaveDeduct: null,
+            textColor: null,
+            dateColor: null,
+            stripBg: null,
+            bgColor: null
+          };
+        }
+        saveState();
+        closeModal();
+        if (settingsOpen) renderSettingsPage();
+        else renderAll();
+        showToast(opt.kind === "reset" ? "기본 근무로 복원했습니다." : `${info.m}/${info.d} '${opt.label}' 적용`);
+      }
+
+      function addRow({ label, sub, dotColor, bgColor, isCurrent, onClick }) {
+        const b = document.createElement("button");
+        b.className = "qs-row" + (isCurrent ? " current" : "");
+        const left = document.createElement("div");
+        left.className = "qs-row-left";
+        if (dotColor) {
+          const dot = document.createElement("span");
+          dot.className = "qs-dot";
+          dot.style.background = dotColor;
+          left.appendChild(dot);
+        }
+        const t = document.createElement("span");
+        t.textContent = label;
+        if (dotColor && !sub) t.style.color = dotColor;
+        left.appendChild(t);
+        b.appendChild(left);
+        if (sub) {
+          const r = document.createElement("span");
+          r.className = "muted";
+          r.textContent = sub;
+          b.appendChild(r);
+        } else if (isCurrent) {
+          const r = document.createElement("span");
+          r.className = "badge auto";
+          r.textContent = "현재";
+          b.appendChild(r);
+        }
+        b.addEventListener("click", onClick);
+        list.appendChild(b);
+      }
+
+      // 1. 변경없음 (기본 패턴 복원)
+      addRow({
+        label: "변경없음",
+        sub: `기본: ${info.baseLabel}`,
+        isCurrent: !info.hasCustom,
+        onClick: () => applyQuick({ kind: "reset" })
+      });
+
+      // 2. 직접입력 (상세 편집: 자유 문구·메모·출근시간·개별색상)
+      addRow({
+        label: "직접입력",
+        sub: info.dayMemo ? "메모·시간·상세 편집 ›" : "자유문구·메모·색상 ›",
+        onClick: () => { closeModal(); openDayEditor(info); }
+      });
+
+      // 3. 기본 항목 (오전, 오후, 휴무, 연차)
+      const builtIns = [
+        { label: "오전", working: true,  color: state.shiftColors.AM.textColor,     bg: state.shiftColors.AM.bgColor },
+        { label: "오후", working: true,  color: state.shiftColors.PM.textColor,     bg: state.shiftColors.PM.bgColor },
+        { label: "휴무", working: false, color: state.shiftColors.OFF.textColor,    bg: state.shiftColors.OFF.bgColor },
+        { label: "연차", working: false, color: state.shiftColors.ANNUAL.textColor, bg: state.shiftColors.ANNUAL.bgColor, sub: `-${fmtNum(state.annualLeave.annualDeduct)}일` }
+      ];
+      builtIns.forEach(item => {
+        addRow({
+          label: item.label,
+          sub: item.sub || "",
+          dotColor: item.color,
+          bgColor: item.bg,
+          isCurrent: info.hasCustom && info.displayLabel === item.label,
+          onClick: () => applyQuick({ kind: "custom", label: item.label, working: item.working })
+        });
+      });
+
+      // 4. 사용자 추가 항목 (강휴 등 자유 추가 항목)
+      state.customTypes.forEach(ct => {
+        addRow({
+          label: ct.label,
+          sub: ct.leaveDeduct > 0 ? `-${fmtNum(ct.leaveDeduct)}일` : "",
+          dotColor: ct.textColor,
+          bgColor: ct.bgColor,
+          isCurrent: info.hasCustom && info.displayLabel === ct.label,
+          onClick: () => applyQuick({ kind: "custom", label: ct.label, working: !!ct.working })
+        });
+      });
+
+      body.appendChild(list);
+
+      // 5. X월 X일부터 근무 바꾸기 (기준일 변경 카드)
+      const ancBtn = document.createElement("button");
+      ancBtn.className = "qs-anchor-card";
+      ancBtn.innerHTML = `
+        <div>
+          <div style="font-size:14px;font-weight:800;color:var(--primary);">${info.m}월 ${info.d}일부터 근무 바꾸기</div>
+          <div class="muted">반복 근무 · 회사 변경 · 지난 근무는 그대로</div>
+        </div>
+        <span style="font-size:20px;color:#9CA3AF;">›</span>
+      `;
+      ancBtn.addEventListener("click", () => { closeModal(); openAnchorEditor(info.iso); });
+      body.appendChild(ancBtn);
+
+      // 6. 하단 버튼: 근무변경 편집 (항목 추가·삭제·색상 조정) | 취소
+      const foot = document.createElement("div");
+      foot.className = "qs-footer";
+      const editBtn = document.createElement("button");
+      editBtn.className = "btn btn-outline";
+      editBtn.textContent = "근무변경 편집";
+      editBtn.addEventListener("click", () => { closeModal(); openSettings("shift-colors"); });
+      const cancelBtn = document.createElement("button");
+      cancelBtn.className = "btn btn-outline";
+      cancelBtn.textContent = "취소";
+      cancelBtn.addEventListener("click", closeModal);
+      foot.appendChild(editBtn);
+      foot.appendChild(cancelBtn);
+      body.appendChild(foot);
+    });
+  }
+
   function openDayEditor(info) {
     const ov = info.override || {};
     let draft = {
