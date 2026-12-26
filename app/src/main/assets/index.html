@@ -1276,6 +1276,235 @@
     .sheet { border-radius: 18px; max-height: 86dvh; }
     .settings-scroll { max-width: 720px; width: 100%; margin: 0 auto; }
   }
+
+  /* Timetable Gallery */
+  .gallery-head .card-title { margin-bottom: 6px; }
+  .gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(148px, 100%), 1fr));
+    gap: 10px;
+    padding-bottom: 6px;
+  }
+  .gallery-card {
+    border: 1px solid var(--border);
+    background: #FFF;
+    border-radius: 13px;
+    padding: 7px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    text-align: left;
+    cursor: pointer;
+    min-width: 0;
+    font-family: inherit;
+    color: var(--text);
+  }
+  .gallery-card:active { background: var(--surface); transform: scale(0.985); }
+  .gallery-thumb {
+    position: relative;
+    width: 100%;
+    padding-top: 125%;
+    border-radius: 9px;
+    overflow: hidden;
+    background: #F1F5F9;
+    border: 1px solid #EEF2F7;
+  }
+  .gallery-thumb img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .gallery-meta { min-width: 0; padding: 0 2px 2px; }
+  .gallery-name {
+    font-size: 13px;
+    font-weight: 800;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .gallery-date { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .gallery-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 26px 18px;
+    gap: 5px;
+    background: #FAFBFC;
+    border-style: dashed;
+  }
+  .gallery-empty svg {
+    width: 34px;
+    height: 34px;
+    stroke: #94A3B8;
+    fill: none;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    margin-bottom: 4px;
+  }
+
+  /* Full-screen gallery viewer */
+  .gallery-viewer {
+    position: fixed;
+    inset: 0;
+    z-index: 150;
+    background: #0B1220;
+    display: none;
+    flex-direction: column;
+    overscroll-behavior: contain;
+  }
+  .gallery-viewer.open { display: flex; }
+  .gv-topbar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 10px;
+    background: rgba(15, 23, 42, 0.96);
+    color: #F8FAFC;
+    flex-shrink: 0;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+  }
+  .gv-icon-btn {
+    width: 42px;
+    height: 42px;
+    border: none;
+    background: transparent;
+    color: #F8FAFC;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .gv-icon-btn svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .gv-icon-btn:active { background: rgba(248, 250, 252, 0.12); }
+  .gv-title {
+    flex: 1;
+    min-width: 0;
+    font-size: 14px;
+    font-weight: 800;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding: 0 2px;
+  }
+  .gv-actions { display: flex; gap: 6px; flex-shrink: 0; }
+  .gv-text-btn {
+    border: 1px solid rgba(248, 250, 252, 0.24);
+    background: rgba(248, 250, 252, 0.08);
+    color: #F8FAFC;
+    border-radius: 9px;
+    padding: 0 10px;
+    min-height: 38px;
+    font-size: 12.5px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .gv-text-btn:active { background: rgba(248, 250, 252, 0.2); }
+  .gv-text-btn.danger { color: #FECACA; border-color: rgba(248, 113, 113, 0.42); background: rgba(220, 38, 38, 0.2); }
+  .gv-stage {
+    flex: 1;
+    min-height: 0;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  #gvImage {
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    display: block;
+    transform-origin: center center;
+    will-change: transform;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-user-drag: none;
+    pointer-events: none;
+  }
+  .gv-hint {
+    position: absolute;
+    left: 50%;
+    bottom: 14px;
+    transform: translateX(-50%);
+    background: rgba(15, 23, 42, 0.78);
+    color: #E2E8F0;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 999px;
+    pointer-events: none;
+    white-space: nowrap;
+    opacity: 1;
+    transition: opacity 0.35s;
+  }
+  .gv-hint.hide { opacity: 0; }
+  .gv-zoombar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 10px 14px calc(12px + env(safe-area-inset-bottom, 0px));
+    background: rgba(15, 23, 42, 0.96);
+    border-top: 1px solid rgba(148, 163, 184, 0.18);
+    flex-shrink: 0;
+  }
+  .gv-zoombar button {
+    min-width: 56px;
+    height: 44px;
+    border-radius: 999px;
+    border: 1px solid rgba(248, 250, 252, 0.24);
+    background: rgba(30, 41, 59, 0.9);
+    color: #F8FAFC;
+    font-size: 20px;
+    font-weight: 800;
+    font-family: inherit;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 16px;
+  }
+  .gv-zoombar button:active { background: rgba(37, 99, 235, 0.55); }
+  #gvZoomReset { font-size: 13px; min-width: 72px; font-weight: 800; }
+  .gv-dialog-backdrop {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    background: rgba(2, 6, 23, 0.62);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .gv-dialog-backdrop.open { display: flex; }
+  .gv-dialog {
+    width: 100%;
+    max-width: 360px;
+    background: #FFF;
+    color: var(--text);
+    border-radius: 16px;
+    padding: 16px;
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45);
+  }
+  .gv-dialog h3 { margin: 0 0 10px; font-size: 15px; font-weight: 800; }
+  .gv-dialog-msg { font-size: 13.5px; line-height: 1.55; color: #374151; margin-bottom: 4px; }
+  .gv-dialog-row { display: flex; gap: 8px; margin-top: 14px; }
+  .gv-dialog-row .btn { flex: 1; }
+  .gv-dialog .input { background: #FFF; color: var(--text); }
 </style>
 </head>
 <body>
@@ -1311,8 +1540,8 @@
       </div>
     </section>
 
-    <section class="view-panel" id="view-alarm">
-      <div class="scroll-panel" id="alarmContent"></div>
+    <section class="view-panel" id="view-gallery">
+      <div class="scroll-panel" id="galleryContent"></div>
     </section>
 
     <section class="view-panel" id="view-notes">
@@ -1342,9 +1571,9 @@
       <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
       <span>달력</span>
     </button>
-    <button class="tab-btn" data-tab="alarm">
-      <svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5"/><path d="M5 3L2 6"/><path d="M22 6l-3-3"/></svg>
-      <span>알람</span>
+    <button class="tab-btn" data-tab="gallery">
+      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+      <span>갤러리</span>
     </button>
     <button class="tab-btn" data-tab="notes">
       <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
@@ -1372,6 +1601,32 @@
   </div>
 </div>
 
+<div class="gallery-viewer" id="galleryViewer" aria-hidden="true">
+  <div class="gv-topbar">
+    <button type="button" class="gv-icon-btn" id="gvCloseBtn" aria-label="갤러리 닫기">
+      <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+    <div class="gv-title" id="gvTitle"></div>
+    <div class="gv-actions">
+      <button type="button" class="gv-text-btn" id="gvRenameBtn">이름 수정</button>
+      <button type="button" class="gv-text-btn danger" id="gvDeleteBtn">삭제</button>
+    </div>
+  </div>
+  <div class="gv-stage" id="gvStage">
+    <img id="gvImage" alt="시간표 이미지" draggable="false">
+    <div class="gv-hint" id="gvHint">핀치 또는 두 번 탭으로 확대</div>
+  </div>
+  <div class="gv-zoombar">
+    <button type="button" id="gvZoomOut" aria-label="축소">−</button>
+    <button type="button" id="gvZoomReset" aria-label="100%로 되돌리기">100%</button>
+    <button type="button" id="gvZoomIn" aria-label="확대">+</button>
+  </div>
+  <div class="gv-dialog-backdrop" id="gvDialogBackdrop">
+    <div class="gv-dialog" id="gvDialog"></div>
+  </div>
+</div>
+
+<input type="file" id="galleryFileInput" accept="image/*" style="display:none">
 <input type="file" id="hiddenFileInput" accept=".json,application/json,text/plain,*/*" style="display:none">
 <div class="toast" id="toast"></div>
 
@@ -2363,6 +2618,11 @@
         cellBg = dc.todayBg || "#FFFDE7";
         bodyBg = mode === "full" ? "transparent" : (dc.todayBg || "#FFFDE7");
         stripBg = dc.todayStripBg || dc.todayBg || "#FFF3C4";
+      } else if (dc.todayStyle === "body") {
+        // body-only mode: keep top date strip as configured, change only shift body background
+        bodyBg = dc.todayBg || "#FFFDE7";
+        cellBg = dc.todayBg || "#FFFDE7";
+        if (mode === "full") stripBg = defaultStripBg;
       } else {
         // ring mode: keep shift body color clearly visible!
         cell.classList.add("today-ring");
@@ -2700,6 +2960,8 @@
   });
 
   window.__handleAndroidBack = function() {
+    if (gvDialogOpen) { gvCloseDialog(); return true; }
+    if (galleryViewerOpen) { closeGalleryViewer(); return true; }
     if (modalOpen) { closeModal(); return true; }
     if (settingsOpen) {
       if (settingsPage !== "home") { settingsPage = "home"; renderSettingsPage(); }
@@ -3040,7 +3302,7 @@
 
     const tCard = document.createElement("div"); tCard.className = "ctrl-card"; tCard.style.padding = "6px 10px";
     const tRow = document.createElement("div"); tRow.className = "toggle-row"; tRow.style.background = "transparent";
-    tRow.innerHTML = `<div><div class="ctrl-label">달력에 보조 번호 표시</div><div class="muted">끄면 번호만 숨기고 시간표·알람은 유지됩니다.</div></div>`;
+    tRow.innerHTML = `<div><div class="ctrl-label">달력에 보조 번호 표시</div><div class="muted">끄면 번호만 숨기고 시간표·출근 시간은 유지됩니다.</div></div>`;
     const sw = document.createElement("label"); sw.className = "switch";
     const chk = document.createElement("input"); chk.type = "checkbox"; chk.checked = !!sb.visible;
     chk.addEventListener("change", () => { sb.visible = chk.checked; saveState(); prev.refresh(); });
@@ -3298,7 +3560,7 @@
       nWrap.appendChild(nInp); body.appendChild(nWrap);
 
       const tRow = document.createElement("div"); tRow.className = "toggle-row";
-      tRow.innerHTML = `<div><div style="font-size:13px;font-weight:700;">출근일로 취급</div><div class="muted">끄면 휴무(알람 제외), 켜면 출근(집계·알람 포함)</div></div>`;
+      tRow.innerHTML = `<div><div style="font-size:13px;font-weight:700;">출근일로 취급</div><div class="muted">끄면 휴무, 켜면 출근(근무 집계·출근 시간 포함)</div></div>`;
       const sw = document.createElement("label"); sw.className = "switch";
       const chk = document.createElement("input"); chk.type = "checkbox"; chk.checked = !!draft.working;
       chk.addEventListener("change", () => draft.working = chk.checked);
@@ -3446,8 +3708,8 @@
     const c2 = document.createElement("div"); c2.className = "ctrl-card";
     c2.innerHTML = `<div class="ctrl-label" style="margin-bottom:8px;">오늘 날짜 강조</div>`;
     const sg = document.createElement("div"); sg.className = "seg-group";
-    sg.style.width = "100%"; sg.style.display = "grid"; sg.style.gridTemplateColumns = "1fr 1fr"; sg.style.marginBottom = "8px";
-    [{ value: "ring", label: "테두리+날짜줄 (근무색 유지)" }, { value: "fill", label: "칸 전체 오늘 색" }].forEach(opt => {
+    sg.style.width = "100%"; sg.style.display = "grid"; sg.style.gridTemplateColumns = "1fr 1fr 1fr"; sg.style.marginBottom = "8px";
+    [{ value: "ring", label: "테두리+날짜줄" }, { value: "body", label: "근무 배경만" }, { value: "fill", label: "칸 전체 오늘색" }].forEach(opt => {
       const b = document.createElement("button");
       b.className = "seg-btn" + (dc.todayStyle === opt.value ? " active" : "");
       b.style.padding = "7px 4px"; b.textContent = opt.label;
@@ -4263,7 +4525,7 @@
           draft.customLabel = item.label; draft.working = item.working; draft.leaveDeduct = null;
           draft.textColor = null; draft.dateColor = null; draft.stripBg = null; draft.bgColor = null;
           labelInput.value = item.label; workCheck.checked = item.working;
-          workDesc.textContent = item.working ? "출근 시간·알람·근무 집계 포함" : "휴무로 간주해 알람 자동 제외";
+          workDesc.textContent = item.working ? "출근 시간·근무 집계 포함" : "휴무로 간주해 출근 시간·근무 집계에서 제외";
           timeWrap.style.display = item.working ? "block" : "none";
           pWrap.querySelectorAll(".preset-chip").forEach(x => x.classList.toggle("active", x === b));
           refreshCustomHelper(); refreshSwatches(); updatePreview();
@@ -4304,13 +4566,13 @@
       const toggleRow = document.createElement("div"); toggleRow.className = "toggle-row";
       const tLeft = document.createElement("div"); tLeft.innerHTML = `<div style="font-size:13px;font-weight:700;">출근일로 취급</div>`;
       const workDesc = document.createElement("div"); workDesc.className = "muted";
-      workDesc.textContent = draft.working ? "출근 시간·알람·근무 집계 포함" : "휴무로 간주해 알람 자동 제외";
+      workDesc.textContent = draft.working ? "출근 시간·근무 집계 포함" : "휴무로 간주해 출근 시간·근무 집계에서 제외";
       tLeft.appendChild(workDesc);
       const sw = document.createElement("label"); sw.className = "switch";
       const workCheck = document.createElement("input"); workCheck.type = "checkbox"; workCheck.checked = draft.working;
       workCheck.addEventListener("change", () => {
         draft.working = workCheck.checked;
-        workDesc.textContent = draft.working ? "출근 시간·알람·근무 집계 포함" : "휴무로 간주해 알람 자동 제외";
+        workDesc.textContent = draft.working ? "출근 시간·근무 집계 포함" : "휴무로 간주해 출근 시간·근무 집계에서 제외";
         timeWrap.style.display = draft.working ? "block" : "none";
       });
       sw.innerHTML = `<span class="slider"></span>`; sw.prepend(workCheck);
@@ -4475,42 +4737,659 @@
   /* =====================================================
      TAB RENDERERS
   ===================================================== */
-  function renderAlarmTab() {
-    const el = document.getElementById("alarmContent");
-    const ym = currentYM;
-    const total = daysInMonth(ym.y, ym.m);
-    const items = [];
-    for (let d = 1; d <= total; d++) { const info = resolveDay(ym.y, ym.m, d); if (info.isWorking) items.push(info); }
-    function subtractMin(hhmm, min) {
-      if (!hhmm || !hhmm.includes(":")) return "시간 미설정";
-      const [h, m] = hhmm.split(":").map(Number);
-      let tot = (h * 60 + m - min) % 1440; if (tot < 0) tot += 1440;
-      return pad2(Math.floor(tot / 60)) + ":" + pad2(tot % 60);
-    }
-    el.innerHTML = `
-      <div class="card">
-        <div class="card-title">근무 연동 알람 미리보기 <span class="badge">${ym.y}.${ym.m}</span></div>
-        <div class="muted" style="margin-bottom:8px;">출근일만 표시하며 휴무·연차·강휴 등 비근무일은 자동으로 제외됩니다.</div>
-        <div class="row-between">
-          <span style="font-size:13px;font-weight:700;">출근 전 여유 시간</span>
-          <select id="alarmLeadSel" class="select" style="width:120px;padding:6px 8px;">
-            <option value="30">30분 전</option><option value="45">45분 전</option><option value="60">1시간 전</option><option value="90">1시간 30분 전</option><option value="120">2시간 전</option>
-          </select>
-        </div>
-      </div>
-      <div class="card"><div class="card-title">출근일 알람 목록 (${items.length}일)</div><div id="alarmList"></div></div>
-    `;
-    const sel = document.getElementById("alarmLeadSel"); sel.value = String(state.alarmLeadMin || 60);
-    sel.addEventListener("change", () => { state.alarmLeadMin = Number(sel.value); saveState(); renderAlarmTab(); });
-    const list = document.getElementById("alarmList");
-    items.forEach(info => {
-      const row = document.createElement("div"); row.className = "list-item"; row.style.cursor = "pointer";
-      const cls = info.baseShift === "AM" ? "am" : "pm";
-      row.innerHTML = `<div><div style="font-size:13.5px;font-weight:800;">${info.m}/${info.d} (${WEEKDAYS[info.dow]}) <span class="badge ${cls}">${escapeHtml(info.displayLabel)}</span>${info.subCode ? ` <span class="badge">보조 ${info.subCode}</span>` : ""}</div><div class="muted">${info.startTime ? `출근 ${info.startTime}` : "설정 › 보조 번호에서 출근 시간 입력 가능"}</div></div><div style="font-size:14px;font-weight:800;color:${info.startTime ? "var(--primary)" : "var(--muted)"};">${info.startTime ? subtractMin(info.startTime, state.alarmLeadMin || 60) : "-"}</div>`;
-      row.addEventListener("click", () => openDayEditor(info));
-      list.appendChild(row);
+  /* =====================================================
+     TIMETABLE GALLERY (IndexedDB)
+  ===================================================== */
+  const GALLERY_DB_NAME = "shiftman_gallery_db";
+  const GALLERY_STORE_NAME = "images";
+  const GALLERY_LOCAL_KEY = "shiftman_gallery_fallback_v1";
+  const GALLERY_MAX_SCALE = 6;
+  let galleryDbPromise = null;
+  let galleryItems = [];
+  let galleryUrls = new Map();
+  let galleryLoaded = false;
+  let galleryLoading = false;
+  let galleryLoadFailed = false;
+  let galleryStorageMode = "idb";
+
+  function openGalleryDb() {
+    if (galleryDbPromise) return galleryDbPromise;
+    galleryDbPromise = new Promise((resolve, reject) => {
+      if (!window.indexedDB) { reject(new Error("IndexedDB unavailable")); return; }
+      let req;
+      try { req = window.indexedDB.open(GALLERY_DB_NAME, 1); } catch (e) { reject(e); return; }
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(GALLERY_STORE_NAME)) {
+          const store = db.createObjectStore(GALLERY_STORE_NAME, { keyPath: "id" });
+          store.createIndex("createdAt", "createdAt", { unique: false });
+        }
+      };
+      req.onsuccess = () => {
+        const db = req.result;
+        db.onversionchange = () => { try { db.close(); } catch (e) {} galleryDbPromise = null; };
+        resolve(db);
+      };
+      req.onerror = () => reject(req.error || new Error("IndexedDB open failed"));
+      req.onblocked = () => reject(new Error("IndexedDB blocked"));
+    }).catch(err => { galleryDbPromise = null; throw err; });
+    return galleryDbPromise;
+  }
+
+  function galleryGetAll() {
+    return openGalleryDb().then(db => new Promise((resolve, reject) => {
+      let tx;
+      try { tx = db.transaction(GALLERY_STORE_NAME, "readonly"); } catch (e) { reject(e); return; }
+      const req = tx.objectStore(GALLERY_STORE_NAME).getAll();
+      req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
+      req.onerror = () => reject(req.error || new Error("Gallery read failed"));
+    }));
+  }
+
+  function galleryPutRecord(record) {
+    return openGalleryDb().then(db => new Promise((resolve, reject) => {
+      let tx;
+      try { tx = db.transaction(GALLERY_STORE_NAME, "readwrite"); } catch (e) { reject(e); return; }
+      tx.objectStore(GALLERY_STORE_NAME).put(record);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error || new Error("Gallery write failed"));
+      tx.onabort = () => reject(tx.error || new Error("Gallery write aborted"));
+    }));
+  }
+
+  function galleryDeleteRecord(id) {
+    return openGalleryDb().then(db => new Promise((resolve, reject) => {
+      let tx;
+      try { tx = db.transaction(GALLERY_STORE_NAME, "readwrite"); } catch (e) { reject(e); return; }
+      tx.objectStore(GALLERY_STORE_NAME).delete(id);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error || new Error("Gallery delete failed"));
+      tx.onabort = () => reject(tx.error || new Error("Gallery delete aborted"));
+    }));
+  }
+
+  function galleryLoadLocal() {
+    const raw = localStorage.getItem(GALLERY_LOCAL_KEY);
+    if (!raw) return [];
+    const arr = JSON.parse(raw);
+    if (!Array.isArray(arr)) return [];
+    return arr.filter(r => r && r.id && typeof r.dataUrl === "string").map(r => ({
+      id: r.id,
+      title: String(r.title || "시간표"),
+      blob: null,
+      dataUrl: r.dataUrl,
+      mimeType: typeof r.mimeType === "string" ? r.mimeType : "",
+      createdAt: Number(r.createdAt) || 0
+    }));
+  }
+
+  function gallerySaveLocal(items) {
+    const slim = items.map(it => ({
+      id: it.id,
+      title: it.title || "시간표",
+      dataUrl: it.dataUrl || "",
+      mimeType: it.mimeType || "",
+      createdAt: it.createdAt || 0
+    }));
+    localStorage.setItem(GALLERY_LOCAL_KEY, JSON.stringify(slim));
+  }
+
+  function galleryReadFileAsDataUrl(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ""));
+      reader.onerror = () => reject(reader.error || new Error("Gallery file read failed"));
+      reader.readAsDataURL(file);
     });
   }
+
+  function loadGalleryItems() {
+    if (galleryLoading) return;
+    galleryLoading = true;
+    galleryLoadFailed = false;
+    if (activeTab === "gallery") renderGalleryTab();
+    galleryGetAll().then(list => {
+      galleryStorageMode = "idb";
+      galleryItems = list.filter(r => r && r.id).map(r => ({
+        id: r.id,
+        title: String(r.title || "시간표"),
+        blob: (r.blob instanceof Blob) ? r.blob : null,
+        dataUrl: typeof r.dataUrl === "string" ? r.dataUrl : "",
+        mimeType: typeof r.mimeType === "string" ? r.mimeType : "",
+        createdAt: Number(r.createdAt) || 0
+      }));
+      galleryItems.sort((a, b) => b.createdAt - a.createdAt);
+      galleryLoaded = true;
+      galleryLoading = false;
+      if (activeTab === "gallery") renderGalleryTab();
+    }).catch(() => {
+      let localList = null;
+      try { localList = galleryLoadLocal(); } catch (e) { localList = null; }
+      if (localList !== null) {
+        galleryStorageMode = "local";
+        galleryItems = localList;
+        galleryItems.sort((a, b) => b.createdAt - a.createdAt);
+        galleryLoaded = true;
+        galleryLoading = false;
+        if (activeTab === "gallery") renderGalleryTab();
+      } else {
+        galleryLoading = false;
+        galleryLoadFailed = true;
+        if (activeTab === "gallery") renderGalleryTab();
+      }
+    });
+  }
+
+  function galleryUrlFor(item) {
+    if (galleryUrls.has(item.id)) return galleryUrls.get(item.id);
+    let url = "";
+    if (item.blob instanceof Blob) {
+      const blob = (item.mimeType && item.blob.type !== item.mimeType)
+        ? new Blob([item.blob], { type: item.mimeType })
+        : item.blob;
+      url = URL.createObjectURL(blob);
+    } else if (item.dataUrl) {
+      url = item.dataUrl;
+    }
+    galleryUrls.set(item.id, url);
+    return url;
+  }
+
+  function galleryRevokeUrl(id) {
+    const url = galleryUrls.get(id);
+    if (url && url.indexOf("blob:") === 0) { try { URL.revokeObjectURL(url); } catch (e) {} }
+    galleryUrls.delete(id);
+  }
+
+  function galleryTitleFromFilename(name) {
+    const raw = String(name || "").replace(/^.*[\\/]/, "");
+    const base = raw.replace(/\.[^.]+$/, "").trim();
+    return base || "시간표";
+  }
+
+  function galleryFormatAdded(ts) {
+    if (!ts) return "";
+    const d = new Date(ts);
+    return d.getFullYear() + "." + (d.getMonth() + 1) + "." + d.getDate() + " 추가";
+  }
+
+  function galleryIsImageFile(file) {
+    const type = String(file.type || "");
+    if (type.indexOf("image/") === 0) return true;
+    if (!type && /\.(png|jpe?g|gif|webp|bmp|heic|heif)$/i.test(file.name || "")) return true;
+    return false;
+  }
+
+  function addGalleryImage(file) {
+    if (!file) return;
+    if (!galleryIsImageFile(file)) {
+      showToast("이미지 파일만 추가할 수 있어요.");
+      return;
+    }
+    const mimeType = file.type || "image/*";
+    const record = {
+      id: "img_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8),
+      title: galleryTitleFromFilename(file.name),
+      blob: file.slice(0, file.size, mimeType),
+      mimeType: mimeType,
+      createdAt: Date.now()
+    };
+    if (galleryStorageMode === "local") {
+      galleryReadFileAsDataUrl(file).then(dataUrl => {
+        if (!dataUrl) throw new Error("Gallery file read failed");
+        record.dataUrl = dataUrl;
+        record.blob = null;
+        const next = [record].concat(galleryItems.filter(x => x.id !== record.id));
+        gallerySaveLocal(next);
+        galleryItems = next;
+        galleryItems.sort((a, b) => b.createdAt - a.createdAt);
+        galleryLoaded = true;
+        galleryLoadFailed = false;
+        if (activeTab === "gallery") renderGalleryTab();
+        showToast("시간표 이미지를 추가했습니다.");
+      }).catch(err => {
+        const quota = err && (err.name === "QuotaExceededError" || /quota/i.test(String(err.message || err)));
+        showToast(quota ? "저장 공간이 부족해 이미지를 추가하지 못했습니다." : "이미지를 저장하지 못했습니다. 저장 공간을 확인해 주세요.");
+      });
+      return;
+    }
+    galleryPutRecord(record).then(() => {
+      galleryItems.unshift(record);
+      galleryItems.sort((a, b) => b.createdAt - a.createdAt);
+      galleryLoaded = true;
+      galleryLoadFailed = false;
+      if (activeTab === "gallery") renderGalleryTab();
+      showToast("시간표 이미지를 추가했습니다.");
+    }).catch(() => {
+      showToast("이미지를 저장하지 못했습니다. 저장 공간을 확인해 주세요.");
+    });
+  }
+
+  function renderGalleryTab() {
+    const el = document.getElementById("galleryContent");
+    if (!el) return;
+    if (!galleryLoaded && !galleryLoading && !galleryLoadFailed) {
+      loadGalleryItems();
+    }
+    const count = galleryItems.length;
+    let bodyHtml = "";
+    if (galleryLoading && !galleryLoaded) {
+      bodyHtml = `<div class="card gallery-empty"><div class="muted">시간표 이미지를 불러오는 중…</div></div>`;
+    } else if (galleryLoadFailed) {
+      bodyHtml = `
+        <div class="card gallery-empty">
+          <div style="font-weight:800;font-size:14px;margin-bottom:4px;">갤러리 저장소를 사용할 수 없어요</div>
+          <div class="muted" style="margin-bottom:10px;">이 환경에서는 이미지 저장(IndexedDB)이 허용되지 않습니다.</div>
+          <button type="button" class="btn btn-outline btn-block" id="galleryRetryBtn">다시 시도</button>
+        </div>`;
+    } else if (count === 0) {
+      bodyHtml = `
+        <div class="card gallery-empty">
+          <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          <div style="font-weight:800;font-size:14px;margin-bottom:4px;">저장된 시간표가 없어요</div>
+          <div class="muted">시간표·근무표 이미지를 추가하면 언제든 크게 확대해 볼 수 있어요.</div>
+        </div>`;
+    } else {
+      bodyHtml = `<div class="gallery-grid">` + galleryItems.map(item => {
+        const url = galleryUrlFor(item);
+        const safeTitle = escapeHtml(item.title || "시간표");
+        return `<button type="button" class="gallery-card" data-gid="${escapeHtml(item.id)}" aria-label="${safeTitle} 크게 보기">
+          <div class="gallery-thumb"><img src="${escapeHtml(url)}" alt="${safeTitle}" loading="lazy" draggable="false"></div>
+          <div class="gallery-meta">
+            <div class="gallery-name">${safeTitle}</div>
+            <div class="gallery-date">${escapeHtml(galleryFormatAdded(item.createdAt))}</div>
+          </div>
+        </button>`;
+      }).join("") + `</div>`;
+    }
+    el.innerHTML = `
+      <div class="card gallery-head">
+        <div class="card-title">시간표 갤러리 <span class="badge">${count}장</span></div>
+        <div class="muted" style="margin-bottom:10px;">시간표·근무표 이미지를 저장해 두고 크게 확대해 편하게 볼 수 있어요.</div>
+        <button type="button" class="btn btn-primary btn-block" id="galleryAddBtn">+ 이미지 추가</button>
+      </div>
+      ${bodyHtml}
+    `;
+    document.getElementById("galleryAddBtn").addEventListener("click", () => {
+      const inp = document.getElementById("galleryFileInput");
+      inp.value = "";
+      inp.click();
+    });
+    if (galleryLoadFailed) {
+      const retry = document.getElementById("galleryRetryBtn");
+      if (retry) retry.addEventListener("click", () => { galleryLoadFailed = false; loadGalleryItems(); });
+    }
+    el.querySelectorAll(".gallery-card").forEach(card => {
+      card.addEventListener("click", () => openGalleryViewer(card.dataset.gid));
+    });
+  }
+
+  /* =====================================================
+     GALLERY IMAGE VIEWER (zoom / pan / rename / delete)
+  ===================================================== */
+  const galleryViewerEl = document.getElementById("galleryViewer");
+  const gvStage = document.getElementById("gvStage");
+  const gvImage = document.getElementById("gvImage");
+  const gvDialogBackdrop = document.getElementById("gvDialogBackdrop");
+  const gvDialog = document.getElementById("gvDialog");
+  const gvHint = document.getElementById("gvHint");
+  let galleryViewerOpen = false;
+  let gvItemId = null;
+  let gvScale = 1;
+  let gvTx = 0;
+  let gvTy = 0;
+  let gvGesture = null;
+  let gvMouseDrag = null;
+  let gvLastTap = { t: 0, x: 0, y: 0 };
+  let gvDialogOpen = false;
+  let gvHintTimer = null;
+
+  function gvCurrentItem() {
+    return galleryItems.find(it => it.id === gvItemId) || null;
+  }
+
+  function gvApplyTransform(animate) {
+    gvImage.style.transition = animate ? "transform 0.18s ease-out" : "none";
+    gvImage.style.transform = "translate(" + gvTx + "px, " + gvTy + "px) scale(" + gvScale + ")";
+    const resetBtn = document.getElementById("gvZoomReset");
+    if (resetBtn) resetBtn.textContent = Math.round(gvScale * 100) + "%";
+  }
+
+  function gvClampPan() {
+    const baseW = gvImage.clientWidth || 0;
+    const baseH = gvImage.clientHeight || 0;
+    const stageW = gvStage.clientWidth || 0;
+    const stageH = gvStage.clientHeight || 0;
+    const maxX = Math.max(0, (baseW * gvScale - stageW) / 2);
+    const maxY = Math.max(0, (baseH * gvScale - stageH) / 2);
+    gvTx = Math.max(-maxX, Math.min(maxX, gvTx));
+    gvTy = Math.max(-maxY, Math.min(maxY, gvTy));
+  }
+
+  function gvZoomTo(newScale, anchorX, anchorY) {
+    const s = Math.max(1, Math.min(GALLERY_MAX_SCALE, newScale));
+    const rect = gvStage.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const ax = (typeof anchorX === "number") ? anchorX : cx;
+    const ay = (typeof anchorY === "number") ? anchorY : cy;
+    const old = gvScale || 1;
+    const wx = (ax - cx - gvTx) / old;
+    const wy = (ay - cy - gvTy) / old;
+    gvScale = s;
+    gvTx = (ax - cx) - wx * s;
+    gvTy = (ay - cy) - wy * s;
+    if (gvScale <= 1.001) { gvScale = 1; gvTx = 0; gvTy = 0; }
+    gvClampPan();
+    gvApplyTransform(true);
+    gvHideHint();
+  }
+
+  function gvShowHint(text) {
+    if (!gvHint) return;
+    gvHint.textContent = text || "핀치 또는 두 번 탭으로 확대";
+    gvHint.classList.remove("hide");
+    clearTimeout(gvHintTimer);
+    gvHintTimer = setTimeout(() => gvHint.classList.add("hide"), 2600);
+  }
+
+  function gvHideHint() {
+    if (gvHint) gvHint.classList.add("hide");
+    clearTimeout(gvHintTimer);
+  }
+
+  function openGalleryViewer(id) {
+    const item = galleryItems.find(it => it.id === id);
+    if (!item) return;
+    gvItemId = id;
+    gvScale = 1;
+    gvTx = 0;
+    gvTy = 0;
+    gvGesture = null;
+    gvMouseDrag = null;
+    gvLastTap = { t: 0, x: 0, y: 0 };
+    gvCloseDialog();
+    const titleEl = document.getElementById("gvTitle");
+    titleEl.textContent = item.title || "시간표";
+    titleEl.title = item.title || "시간표";
+    const url = galleryUrlFor(item);
+    gvImage.style.transition = "none";
+    gvImage.style.transform = "translate(0px, 0px) scale(1)";
+    gvImage.style.visibility = "hidden";
+    gvImage.alt = item.title || "시간표 이미지";
+    gvImage.src = url || "";
+    document.getElementById("gvZoomReset").textContent = "100%";
+    galleryViewerEl.classList.add("open");
+    galleryViewerEl.setAttribute("aria-hidden", "false");
+    galleryViewerOpen = true;
+    gvShowHint("핀치 또는 두 번 탭으로 확대");
+  }
+
+  function closeGalleryViewer() {
+    if (!galleryViewerOpen) return;
+    gvCloseDialog();
+    galleryViewerEl.classList.remove("open");
+    galleryViewerEl.setAttribute("aria-hidden", "true");
+    galleryViewerOpen = false;
+    gvItemId = null;
+    gvGesture = null;
+    gvMouseDrag = null;
+    gvScale = 1;
+    gvTx = 0;
+    gvTy = 0;
+    gvImage.style.transform = "translate(0px, 0px) scale(1)";
+    gvImage.removeAttribute("src");
+  }
+
+  function gvCloseDialog() {
+    gvDialogOpen = false;
+    gvDialogBackdrop.classList.remove("open");
+    gvDialog.innerHTML = "";
+  }
+
+  function gvOpenRenameDialog() {
+    const item = gvCurrentItem();
+    if (!item) return;
+    const currentTitle = item.title || "시간표";
+    gvDialog.innerHTML = `
+      <h3>이름 수정</h3>
+      <label class="field-label" for="gvRenameInput">시간표 이름</label>
+      <input class="input" id="gvRenameInput" maxlength="60" autocomplete="off" value="${escapeHtml(currentTitle)}">
+      <div class="gv-dialog-row">
+        <button type="button" class="btn btn-outline" id="gvRenameCancel">취소</button>
+        <button type="button" class="btn btn-primary" id="gvRenameSave">저장</button>
+      </div>`;
+    gvDialogBackdrop.classList.add("open");
+    gvDialogOpen = true;
+    const input = document.getElementById("gvRenameInput");
+    const save = () => {
+      const name = input.value.trim();
+      if (!name) { showToast("이름을 입력해 주세요."); input.focus(); return; }
+      if (name === currentTitle) { gvCloseDialog(); return; }
+      const persist = (galleryStorageMode === "local")
+        ? Promise.resolve().then(() => {
+            const next = galleryItems.map(x => (x.id === item.id ? { ...x, title: name } : x));
+            gallerySaveLocal(next);
+            galleryItems = next;
+          })
+        : galleryPutRecord({ ...item, title: name });
+      persist.then(() => {
+        item.title = name;
+        if (gvItemId === item.id) {
+          const t = document.getElementById("gvTitle");
+          t.textContent = name;
+          t.title = name;
+          gvImage.alt = name;
+        }
+        gvCloseDialog();
+        if (activeTab === "gallery") renderGalleryTab();
+        showToast("이름을 수정했습니다.");
+      }).catch(() => { showToast("이름을 저장하지 못했습니다."); });
+    };
+    document.getElementById("gvRenameCancel").addEventListener("click", gvCloseDialog);
+    document.getElementById("gvRenameSave").addEventListener("click", save);
+    input.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); save(); } });
+    setTimeout(() => { try { input.focus(); input.select(); } catch (e) {} }, 60);
+  }
+
+  function gvOpenDeleteDialog() {
+    const item = gvCurrentItem();
+    if (!item) return;
+    gvDialog.innerHTML = `
+      <h3>시간표 삭제</h3>
+      <div class="gv-dialog-msg">‘${escapeHtml(item.title || "시간표")}’ 이미지를 삭제할까요?<br>삭제한 이미지는 되돌릴 수 없습니다.</div>
+      <div class="gv-dialog-row">
+        <button type="button" class="btn btn-outline" id="gvDeleteCancel">취소</button>
+        <button type="button" class="btn btn-danger" id="gvDeleteConfirm">삭제</button>
+      </div>`;
+    gvDialogBackdrop.classList.add("open");
+    gvDialogOpen = true;
+    document.getElementById("gvDeleteCancel").addEventListener("click", gvCloseDialog);
+    document.getElementById("gvDeleteConfirm").addEventListener("click", () => {
+      const id = item.id;
+      const remove = (galleryStorageMode === "local")
+        ? Promise.resolve().then(() => {
+            const next = galleryItems.filter(x => x.id !== id);
+            gallerySaveLocal(next);
+            galleryItems = next;
+          })
+        : galleryDeleteRecord(id);
+      remove.then(() => {
+        galleryItems = galleryItems.filter(x => x.id !== id);
+        galleryRevokeUrl(id);
+        gvCloseDialog();
+        closeGalleryViewer();
+        if (activeTab === "gallery") renderGalleryTab();
+        showToast("삭제했습니다.");
+      }).catch(() => { showToast("삭제하지 못했습니다. 잠시 후 다시 시도해 주세요."); });
+    });
+  }
+
+  gvImage.addEventListener("load", () => {
+    if (!galleryViewerOpen) return;
+    gvImage.style.visibility = "visible";
+    gvScale = 1;
+    gvTx = 0;
+    gvTy = 0;
+    gvApplyTransform(false);
+  });
+  gvImage.addEventListener("error", () => {
+    if (!galleryViewerOpen) return;
+    gvImage.style.visibility = "hidden";
+    gvShowHint("이미지를 표시할 수 없어요");
+  });
+
+  function gvTouchDist(a, b) {
+    return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1;
+  }
+
+  gvStage.addEventListener("touchstart", e => {
+    if (!galleryViewerOpen || gvDialogOpen) return;
+    if (e.touches.length === 1) {
+      const t = e.touches[0];
+      gvGesture = { type: "pan", startX: t.clientX, startY: t.clientY, startTx: gvTx, startTy: gvTy, moved: false };
+    } else if (e.touches.length >= 2) {
+      const a = e.touches[0], b = e.touches[1];
+      gvGesture = {
+        type: "pinch",
+        startDist: gvTouchDist(a, b),
+        startScale: gvScale,
+        startMidX: (a.clientX + b.clientX) / 2,
+        startMidY: (a.clientY + b.clientY) / 2,
+        startTx: gvTx,
+        startTy: gvTy
+      };
+      gvHideHint();
+    }
+  }, { passive: true });
+
+  gvStage.addEventListener("touchmove", e => {
+    if (!galleryViewerOpen || gvDialogOpen || !gvGesture) return;
+    if (e.touches.length >= 2) {
+      if (gvGesture.type !== "pinch") {
+        const p = e.touches[0], q = e.touches[1];
+        gvGesture = {
+          type: "pinch",
+          startDist: gvTouchDist(p, q),
+          startScale: gvScale,
+          startMidX: (p.clientX + q.clientX) / 2,
+          startMidY: (p.clientY + q.clientY) / 2,
+          startTx: gvTx,
+          startTy: gvTy
+        };
+      }
+      e.preventDefault();
+      const a = e.touches[0], b = e.touches[1];
+      const dist = gvTouchDist(a, b);
+      const midX = (a.clientX + b.clientX) / 2;
+      const midY = (a.clientY + b.clientY) / 2;
+      const rect = gvStage.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const s0 = gvGesture.startScale || 1;
+      const ns = Math.max(1, Math.min(GALLERY_MAX_SCALE, s0 * dist / gvGesture.startDist));
+      const wx = (gvGesture.startMidX - cx - gvGesture.startTx) / s0;
+      const wy = (gvGesture.startMidY - cy - gvGesture.startTy) / s0;
+      gvScale = ns;
+      gvTx = (midX - cx) - wx * ns;
+      gvTy = (midY - cy) - wy * ns;
+      if (gvScale <= 1.001) { gvScale = 1; gvTx = 0; gvTy = 0; }
+      gvClampPan();
+      gvApplyTransform(false);
+      return;
+    }
+    if (e.touches.length === 1 && gvGesture.type === "pan") {
+      const t = e.touches[0];
+      const dx = t.clientX - gvGesture.startX;
+      const dy = t.clientY - gvGesture.startY;
+      if (Math.abs(dx) > 6 || Math.abs(dy) > 6) gvGesture.moved = true;
+      if (gvScale > 1) {
+        e.preventDefault();
+        gvTx = gvGesture.startTx + dx;
+        gvTy = gvGesture.startTy + dy;
+        gvClampPan();
+        gvApplyTransform(false);
+      }
+    }
+  }, { passive: false });
+
+  gvStage.addEventListener("touchend", e => {
+    if (!galleryViewerOpen || gvDialogOpen) return;
+    if (e.touches.length === 1) {
+      const t = e.touches[0];
+      gvGesture = { type: "pan", startX: t.clientX, startY: t.clientY, startTx: gvTx, startTy: gvTy, moved: true };
+      return;
+    }
+    if (e.touches.length > 0) return;
+    const g = gvGesture;
+    gvGesture = null;
+    if (!g || g.type !== "pan" || g.moved) return;
+    const t = e.changedTouches && e.changedTouches[0];
+    if (!t) return;
+    const now = Date.now();
+    if (now - gvLastTap.t < 320 && Math.hypot(t.clientX - gvLastTap.x, t.clientY - gvLastTap.y) < 36) {
+      gvLastTap = { t: 0, x: 0, y: 0 };
+      if (gvScale > 1.05) gvZoomTo(1);
+      else gvZoomTo(2.2, t.clientX, t.clientY);
+    } else {
+      gvLastTap = { t: now, x: t.clientX, y: t.clientY };
+    }
+  });
+
+  gvStage.addEventListener("touchcancel", () => { gvGesture = null; });
+
+  gvStage.addEventListener("mousedown", e => {
+    if (!galleryViewerOpen || gvDialogOpen || e.button !== 0) return;
+    gvMouseDrag = { startX: e.clientX, startY: e.clientY, startTx: gvTx, startTy: gvTy, moved: false };
+  });
+  window.addEventListener("mousemove", e => {
+    if (!gvMouseDrag || !galleryViewerOpen) return;
+    const dx = e.clientX - gvMouseDrag.startX;
+    const dy = e.clientY - gvMouseDrag.startY;
+    if (Math.abs(dx) > 4 || Math.abs(dy) > 4) gvMouseDrag.moved = true;
+    if (gvScale > 1) {
+      gvTx = gvMouseDrag.startTx + dx;
+      gvTy = gvMouseDrag.startTy + dy;
+      gvClampPan();
+      gvApplyTransform(false);
+    }
+  });
+  window.addEventListener("mouseup", () => { gvMouseDrag = null; });
+  gvStage.addEventListener("dblclick", e => {
+    if (!galleryViewerOpen || gvDialogOpen) return;
+    if (gvScale > 1.05) gvZoomTo(1);
+    else gvZoomTo(2.2, e.clientX, e.clientY);
+  });
+  gvStage.addEventListener("wheel", e => {
+    if (!galleryViewerOpen || gvDialogOpen) return;
+    e.preventDefault();
+    const factor = e.deltaY < 0 ? 1.18 : 1 / 1.18;
+    gvZoomTo(gvScale * factor, e.clientX, e.clientY);
+  }, { passive: false });
+
+  document.getElementById("gvCloseBtn").addEventListener("click", closeGalleryViewer);
+  document.getElementById("gvRenameBtn").addEventListener("click", gvOpenRenameDialog);
+  document.getElementById("gvDeleteBtn").addEventListener("click", gvOpenDeleteDialog);
+  document.getElementById("gvZoomIn").addEventListener("click", () => gvZoomTo(gvScale * 1.5));
+  document.getElementById("gvZoomOut").addEventListener("click", () => gvZoomTo(gvScale / 1.5));
+  document.getElementById("gvZoomReset").addEventListener("click", () => gvZoomTo(1));
+  gvDialogBackdrop.addEventListener("click", e => { if (e.target === gvDialogBackdrop) gvCloseDialog(); });
+
+  window.addEventListener("keydown", e => {
+    if (e.key !== "Escape") return;
+    if (gvDialogOpen) gvCloseDialog();
+    else if (galleryViewerOpen) closeGalleryViewer();
+  });
+
+  window.addEventListener("resize", () => {
+    if (galleryViewerOpen) { gvClampPan(); gvApplyTransform(false); }
+  });
+
+  document.getElementById("galleryFileInput").addEventListener("change", e => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (file) addGalleryImage(file);
+  });
 
   function renderNotesTab() {
     const el = document.getElementById("notesContent");
@@ -4677,13 +5556,14 @@
   function renderActiveTab() {
     applyVisualVars(); renderTopBar();
     if (activeTab === "calendar") renderCalendar();
-    else if (activeTab === "alarm") renderAlarmTab();
+    else if (activeTab === "gallery") renderGalleryTab();
     else if (activeTab === "notes") renderNotesTab();
     else if (activeTab === "stats") renderStatsTab();
     else if (activeTab === "colleagues") renderColleaguesTab();
   }
   function renderAll() { renderCalendar(); if (activeTab !== "calendar") renderActiveTab(); }
   function switchTab(tab) {
+    if (galleryViewerOpen) closeGalleryViewer();
     activeTab = tab;
     document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
     document.querySelectorAll(".view-panel").forEach(p => p.classList.toggle("active", p.id === "view-" + tab));
