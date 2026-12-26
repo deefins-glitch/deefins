@@ -1505,6 +1505,86 @@
   .gv-dialog-row { display: flex; gap: 8px; margin-top: 14px; }
   .gv-dialog-row .btn { flex: 1; }
   .gv-dialog .input { background: #FFF; color: var(--text); }
+  /* Colleague work comparison grid */
+  .cc-card { padding-bottom: 12px; }
+  .cc-month { font-size: 12px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+  .cc-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+  .cc-dir-seg .seg-btn { padding: 6px 14px; font-size: 12.5px; }
+  .cc-hint { font-size: 11px; white-space: nowrap; }
+  .cc-scroll {
+    position: relative;
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    max-height: calc(100dvh - 282px);
+    border: 1px solid #DCE1E7;
+    border-radius: 10px;
+    background: #FFF;
+  }
+  .cc-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+  .cc-scroll::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 999px; }
+  .cc-scroll::-webkit-scrollbar-track { background: transparent; }
+  .cc-table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 13px; color: #111827; }
+  .cc-table.cc-h { width: max-content; min-width: 100%; }
+  .cc-table th, .cc-table td {
+    padding: 0 4px;
+    text-align: center;
+    vertical-align: middle;
+    white-space: nowrap;
+    background: #FFF;
+    border-right: 1px solid #E7EAEE;
+    border-bottom: 1px solid #E7EAEE;
+  }
+  .cc-table tr > :last-child { border-right: 0; }
+  .cc-table tbody tr:last-child > * { border-bottom: 0; }
+
+  .cc-table thead th {
+    height: 38px;
+    background: #F1F3F5;
+    font-size: 12.5px;
+    font-weight: 800;
+    color: #374151;
+  }
+  .cc-table thead th.cc-corner { background: #E9ECEF; }
+  .cc-table th.cc-sun { color: var(--date-sun); }
+  .cc-table th.cc-sat { color: var(--date-sat); }
+
+  .cc-sticky-t { position: sticky; top: 0; z-index: 3; }
+  .cc-sticky-l { position: sticky; left: 0; z-index: 2; }
+  .cc-table th.cc-corner { position: sticky; top: 0; left: 0; z-index: 4; }
+  .cc-table th.cc-sticky-l { border-right: 1px solid #D3D9E0; }
+
+  .cc-h thead th.cc-corner, .cc-h tbody th.cc-name { width: 68px; min-width: 68px; max-width: 68px; }
+  .cc-h thead th.cc-dayh { width: 46px; min-width: 46px; }
+  .cc-v thead th.cc-corner, .cc-v tbody th.cc-date { width: 58px; min-width: 58px; }
+  .cc-v thead th.cc-colh { min-width: 66px; }
+
+  .cc-table tbody th {
+    height: 40px;
+    font-size: 12.5px;
+    font-weight: 800;
+    color: #1F2937;
+  }
+  .cc-v tbody th, .cc-v tbody td { height: 36px; }
+  .cc-dnum { font-size: 13px; font-weight: 800; }
+  .cc-dow { font-size: 11px; font-weight: 700; }
+
+  .cc-cell { height: 40px; font-size: 13.5px; font-weight: 800; letter-spacing: -0.03em; }
+  .cc-editable { cursor: pointer; }
+  .cc-editable:active { background: #EEF2F7; }
+  .cc-editable .cc-name-txt { text-decoration: underline dotted #9CA3AF; text-underline-offset: 2px; }
+
+  .cc-table tbody td.cc-me { background: #FEF9C3; }
+  .cc-table tbody th.cc-name.cc-me { background: #F6EFA2; }
+  .cc-table thead th.cc-meh { background: #F6EFA2; }
+  .cc-table thead th.cc-today, .cc-table tbody th.cc-today { background: #EAF3FF; }
+  .cc-today { box-shadow: inset 0 0 0 1.5px #3B82F6; }
+
+  .cc-name-txt { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cc-preview { line-height: 1.5; }
+  .cc-slot-grid { grid-template-columns: repeat(3, 1fr); }
+  .cc-slot-grid .slot-btn { padding: 9px 4px; font-size: 12px; }
+  .cc-add-btn { margin-top: 10px; }
 </style>
 </head>
 <body>
@@ -1784,7 +1864,7 @@
     };
     const dowOf = iso => {
       const [y, m, d] = iso.split("-").map(Number);
-      return new Date(y, m - 1, d).getDay();
+      return new Date(Date.UTC(y, m - 1, d)).getUTCDay();
     };
     const nextNonHolidayWeekday = startIso => {
       let cur = addDaysIso(startIso, 1);
@@ -1890,22 +1970,54 @@
     return builtIn[iso] || null;
   }
 
-  function getTodayParts() {
-    const d = new Date();
-    return { y: d.getFullYear(), m: d.getMonth() + 1, d: d.getDate() };
+  // 대한민국 표준시(Asia/Seoul, UTC+9) 기준 날짜 — 기기 타임존이 UTC여도 항상 KST 날짜를 쓴다.
+  const KST_TIME_ZONE = "Asia/Seoul";
+  const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
+  function getKstPartsFromDate(dateLike) {
+    const dt = (dateLike instanceof Date) ? dateLike : new Date(dateLike == null ? Date.now() : dateLike);
+    if (typeof Intl !== "undefined" && Intl.DateTimeFormat) {
+      try {
+        const parts = new Intl.DateTimeFormat("en-US", {
+          timeZone: KST_TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit"
+        }).formatToParts(dt);
+        const pick = type => {
+          const p = parts.find(x => x.type === type);
+          return p ? Number(p.value) : NaN;
+        };
+        const y = pick("year"), m = pick("month"), d = pick("day");
+        if (y > 0 && m > 0 && d > 0) return { y, m, d };
+      } catch (e) { /* Intl/timeZone 미지원 시 아래 +9시간 보정 사용 */ }
+    }
+    const kst = new Date(dt.getTime() + KST_OFFSET_MS);
+    return { y: kst.getUTCFullYear(), m: kst.getUTCMonth() + 1, d: kst.getUTCDate() };
   }
-  const TODAY = getTodayParts();
-  const TODAY_ISO = formatIso(TODAY.y, TODAY.m, TODAY.d);
+  function getKstDateKey(dateLike) {
+    const p = getKstPartsFromDate(dateLike);
+    return formatIso(p.y, p.m, p.d);
+  }
+  function getTodayParts() {
+    return getKstPartsFromDate(new Date());
+  }
+  let TODAY = getTodayParts();
+  let TODAY_ISO = formatIso(TODAY.y, TODAY.m, TODAY.d);
+  function refreshToday() {
+    const next = getTodayParts();
+    if (next.y !== TODAY.y || next.m !== TODAY.m || next.d !== TODAY.d) {
+      TODAY = next;
+      TODAY_ISO = formatIso(TODAY.y, TODAY.m, TODAY.d);
+    }
+    return TODAY;
+  }
 
   function clone(obj) { return JSON.parse(JSON.stringify(obj)); }
 
   function defaultTypography() {
     return {
-      shift: { size: 14, weight: 800, offsetX: 0, offsetY: 0, rowHeight: 0 },
-      date: { size: 12, weight: 600, anchor: "top-left", offsetX: 0, offsetY: 0 },
-      sub: { visible: true, size: 11, weight: 600, anchor: "bottom-left", offsetX: 0, offsetY: 0, color: "#4B5563" },
+      shift: { size: 21, weight: 500, offsetX: 0, offsetY: -4, rowHeight: 84 },
+      date: { size: 12, weight: 600, anchor: "top-left", offsetX: 0, offsetY: 1 },
+      sub: { visible: true, size: 11, weight: 600, anchor: "bottom-left", offsetX: 6, offsetY: -4, color: "#4B5563" },
       weekday: {
-        height: 40,
+        height: 26,
         size: 14,
         weight: 700,
         offsetX: 0,
@@ -1914,7 +2026,7 @@
         midColor: "#374151",
         satColor: "#1976D2",
         sunBg: "#FCE4E8",
-        midBg: "#F8FAFC",
+        midBg: "#FFFFFF",
         satBg: "#E0EEFC",
         dayBg: {}, // optional per-weekday 1..5 (월..금)
         borderColor: "#E2E6EC"
@@ -1924,10 +2036,10 @@
 
   function defaultShiftColors() {
     return {
-      AM:     { label: "오전", textColor: "#2E9E36", bgColor: "#E3F6E6", dateColor: null },
-      PM:     { label: "오후", textColor: "#5D3FD3", bgColor: "#EEE6FA", dateColor: null },
-      OFF:    { label: "휴무", textColor: "#D32F2F", bgColor: "#FDE4E4", dateColor: null },
-      ANNUAL: { label: "연차", textColor: "#EF6C00", bgColor: "#FFF3E0", dateColor: null }
+      AM:     { label: "오전", textColor: "#2E9E36", bgColor: "#FFFFFF", dateColor: null },
+      PM:     { label: "오후", textColor: "#6A1B9A", bgColor: "#FFFFFF", dateColor: null },
+      OFF:    { label: "휴무", textColor: "#D32F2F", bgColor: "#FFFFFF", dateColor: null },
+      ANNUAL: { label: "연차", textColor: "#EF6C00", bgColor: "#FFF8E1", dateColor: "#D32F2F" }
     };
   }
 
@@ -1939,23 +2051,23 @@
 
   function defaultDateColors() {
     return {
-      cellColorMode: "split", // split | full | strip
-      sunStripBg: "#FCE4E8",
-      weekdayStripBg: "#FFFFFF",
-      satStripBg: "#E0EEFC",
+      cellColorMode: "strip", // split | full | strip
+      sunStripBg: "#F9D2D8",
+      weekdayStripBg: "#F3F4F6",
+      satStripBg: "#CEE3FA",
       dayStripBg: {}, // optional per-weekday 1..5 (월..금)
-      stripHeight: 22,
+      stripHeight: 19,
       showStripBorder: true,
-      stripBorderColor: "#E5E7EB",
+      stripBorderColor: "#94A3B8",
       sunColor: "#D32F2F",
       weekdayColor: "#212121",
       satColor: "#1976D2",
-      todayStyle: "ring", // ring (근무색 유지+테두리+날짜줄 강조) | fill (칸 전체 오늘 배경)
-      todayBg: "#FFFDE7",
-      todayStripBg: "#FFF3C4",
-      todayChipBg: "#111827",
+      todayStyle: "body", // ring | body (근무 배경만 오늘색) | fill (칸 전체 오늘 배경)
+      todayBg: "#FFF3C4",
+      todayStripBg: "#FFF8E1",
+      todayChipBg: "#D32F2F",
       todayChipText: "#FFFFFF",
-      gridBorder: "#E2E6EC",
+      gridBorder: "#94A3B8",
       emptyBg: "#FAFAFA"
     };
   }
@@ -2017,6 +2129,7 @@
       fixedNote: "",
       customHolidays: {},
       disabledHolidays: {},
+      colleagueViewDir: "horizontal",
       colleagues: [],
       alarmLeadMin: 60
     };
@@ -2137,7 +2250,8 @@
       displayOptions: { ...defaultDisplayOptions(), ...(parsed.displayOptions || {}) },
       customHolidays: (parsed.customHolidays && typeof parsed.customHolidays === "object") ? { ...parsed.customHolidays } : {},
       disabledHolidays: (parsed.disabledHolidays && typeof parsed.disabledHolidays === "object") ? { ...parsed.disabledHolidays } : {},
-      colleagues: Array.isArray(parsed.colleagues) ? parsed.colleagues : []
+      colleagueViewDir: parsed.colleagueViewDir === "vertical" ? "vertical" : "horizontal",
+      colleagues: normalizeColleagues(parsed.colleagues)
     };
   }
 
@@ -2270,15 +2384,15 @@
   function pad2(n) { return String(n).padStart(2, "0"); }
   function formatIso(y, m, d) { return y + "-" + pad2(m) + "-" + pad2(d); }
   function formatYM(y, m) { return y + "-" + pad2(m); }
-  function daysInMonth(y, m) { return new Date(y, m, 0).getDate(); }
+  function daysInMonth(y, m) { return new Date(Date.UTC(y, m, 0)).getUTCDate(); }
   function round1(n) { return Math.round((Number(n) || 0) * 10) / 10; }
   function fmtNum(n) {
     const r = round1(n);
     return Number.isInteger(r) ? String(r) : r.toFixed(1);
   }
   function addMonths(ym, delta) {
-    const dt = new Date(ym.y, ym.m - 1 + delta, 1);
-    return { y: dt.getFullYear(), m: dt.getMonth() + 1 };
+    const dt = new Date(Date.UTC(ym.y, ym.m - 1 + delta, 1));
+    return { y: dt.getUTCFullYear(), m: dt.getUTCMonth() + 1 };
   }
   function diffDays(isoA, isoB) {
     const [ay, am, ad] = isoA.split("-").map(Number);
@@ -2321,6 +2435,20 @@
         textColor: state.shiftColors.ANNUAL.textColor,
         bgColor: state.shiftColors.ANNUAL.bgColor,
         dateColor: state.shiftColors.ANNUAL.dateColor
+      };
+    }
+    // 기본 근무 항목(오전·오후·휴무)도 '근무 변경'으로 덮어쓰면 설정된 기본 색을 그대로 쓴다.
+    const builtInShiftKey = clean === "오전" ? "AM" : (clean === "오후" ? "PM" : (clean === "휴무" ? "OFF" : null));
+    if (builtInShiftKey && state.shiftColors && state.shiftColors[builtInShiftKey]) {
+      const sc = state.shiftColors[builtInShiftKey];
+      return {
+        isBuiltIn: true,
+        label: clean,
+        working: builtInShiftKey === "AM" || builtInShiftKey === "PM",
+        leaveDeduct: 0,
+        textColor: sc.textColor,
+        bgColor: sc.bgColor,
+        dateColor: sc.dateColor
       };
     }
     const found = state.customTypes.find(ct => ct.label === clean);
@@ -2449,7 +2577,7 @@
       if (deduct > 0) {
         autoUsed += deduct;
         const [yy, mm, dd] = iso.split("-").map(Number);
-        const dow = new Date(yy, mm - 1, dd).getDay();
+        const dow = new Date(Date.UTC(yy, mm - 1, dd)).getUTCDay();
         entries.push({ iso, y: yy, m: mm, d: dd, dow, label: lbl || "연차", deduct: round1(deduct), memo: ov.memo || "" });
       }
     });
@@ -2532,7 +2660,7 @@
     const bgColor = (ov && ov.bgColor) ? ov.bgColor : defaultBgColor;
     const stripBgOverride = (ov && ov.stripBg) ? ov.stripBg : null;
 
-    const dow = new Date(y, m - 1, d).getDay();
+    const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
 
     return {
       y, m, d, iso, dow,
@@ -2787,7 +2915,7 @@
     const grid = document.createElement("div");
     grid.className = "days-grid" + ((Number(state.typography.shift.rowHeight) || 0) > 0 ? " fixed-row-h" : "");
     const total = daysInMonth(ym.y, ym.m);
-    const firstDow = new Date(ym.y, ym.m - 1, 1).getDay();
+    const firstDow = new Date(Date.UTC(ym.y, ym.m - 1, 1)).getUTCDay();
 
     for (let i = 0; i < 42; i++) {
       const dayNum = i - firstDow + 1;
@@ -2816,6 +2944,7 @@
   }
 
   function renderCalendar() {
+    refreshToday();
     applyVisualVars();
     renderTopBar();
     const dual = isDualMode();
@@ -2837,11 +2966,14 @@
   function slideBy(delta) {
     if (isAnimating) return;
     isAnimating = true;
+    const startYM = { y: currentYM.y, m: currentYM.m };
     const targetPct = delta > 0 ? "-66.666667%" : "0%";
     track.style.transition = "transform 0.24s cubic-bezier(0.22, 0.61, 0.36, 1)";
     track.style.transform = `translate3d(${targetPct}, 0, 0)`;
     setTimeout(() => {
-      currentYM = addMonths(currentYM, delta);
+      if (currentYM.y === startYM.y && currentYM.m === startYM.m) {
+        currentYM = addMonths(currentYM, delta);
+      }
       renderCalendar();
       if (activeTab !== "calendar") renderActiveTab();
       isAnimating = false;
@@ -3181,6 +3313,7 @@
   }
 
   function renderSettingsPage() {
+    refreshToday();
     applyVisualVars();
     const titleEl = document.getElementById("settingsTitle");
     const box = document.getElementById("settingsScroll");
@@ -4909,8 +5042,8 @@
 
   function galleryFormatAdded(ts) {
     if (!ts) return "";
-    const d = new Date(ts);
-    return d.getFullYear() + "." + (d.getMonth() + 1) + "." + d.getDate() + " 추가";
+    const p = getKstPartsFromDate(ts);
+    return p.y + "." + p.m + "." + p.d + " 추가";
   }
 
   function galleryIsImageFile(file) {
@@ -5412,22 +5545,54 @@
   }
 
   function renderStatsTab() {
+    refreshToday();
     const el = document.getElementById("statsContent");
     const ym = currentYM;
     const total = daysInMonth(ym.y, ym.m);
-    let am = 0, pm = 0, offBase = 0, offCustom = 0, workCustom = 0;
-    const customCounts = {};
+    // 덮어쓴 날짜는 기본 패턴 대신 '덮어쓴 항목' 하나로만 집계한다(중복 없음).
+    let am = 0, pm = 0, offBase = 0, offMerged = 0;
+    let extraWork = 0, extraOff = 0, replacedWorkdayLeave = 0;
+    const extraCounts = {};
     for (let d = 1; d <= total; d++) {
       const info = resolveDay(ym.y, ym.m, d);
-      if (info.hasCustom) { customCounts[info.displayLabel] = (customCounts[info.displayLabel] || 0) + 1; if (info.isWorking) workCustom++; else offCustom++; }
-      else { if (info.baseShift === "AM") am++; else if (info.baseShift === "PM") pm++; else offBase++; }
+      if (info.hasCustom) {
+        const lbl = info.displayLabel;
+        if (lbl === "오전") am++;
+        else if (lbl === "오후") pm++;
+        else if (lbl === "휴무") offMerged++;
+        else {
+          if (!extraCounts[lbl]) extraCounts[lbl] = { count: 0, working: !!info.isWorking, color: info.labelColor, bg: info.bgColor || "#F3F4F6" };
+          extraCounts[lbl].count++;
+          if (info.isWorking) extraWork++; else extraOff++;
+        }
+        const baseIsWorking = !!(BASE_SHIFT_META[info.baseShift] && BASE_SHIFT_META[info.baseShift].isWorking);
+        if (!info.isWorking && lbl !== "휴무" && baseIsWorking) replacedWorkdayLeave++;
+      } else {
+        if (info.baseShift === "AM") am++;
+        else if (info.baseShift === "PM") pm++;
+        else { offBase++; offMerged++; }
+      }
     }
-    const workTotal = am + pm + workCustom, offTotal = offBase + offCustom;
+    const workTotal = am + pm + extraWork;                   // 총 출근일 (오전·오후 + 출근으로 덮어쓴 날)
+    const offTotal = offMerged + extraOff;                   // 총 휴무일 (기본 휴무 + 휴무·강휴·연차 등)
+    const workDaysTotal = workTotal + replacedWorkdayLeave;  // 총 근무일수 (출근일 + 강휴·연차 등으로 대체된 배정 근무일)
+    const extraKeys = Object.keys(extraCounts);
     const alPy = getPeriodYearForMonth(ym, state.annualLeave.resetMonth, state.annualLeave.resetDay);
     const alSum = calcLeaveSummary(alPy);
-    const customHtml = Object.keys(customCounts).length
-      ? Object.entries(customCounts).map(([k, v]) => `<div class="list-item"><span>${escapeHtml(k)}</span><strong>${v}일</strong></div>`).join("")
-      : `<div class="muted">이번 달 추가 항목이 없습니다.</div>`;
+    let barHtml = "";
+    if (am > 0) barHtml += `<div title="오전 ${am}일" style="width:${(am / total) * 100}%;background:${state.shiftColors.AM.textColor};"></div>`;
+    if (pm > 0) barHtml += `<div title="오후 ${pm}일" style="width:${(pm / total) * 100}%;background:${state.shiftColors.PM.textColor};"></div>`;
+    extraKeys.forEach(k => {
+      const c = extraCounts[k];
+      barHtml += `<div title="${escapeHtml(k)} ${c.count}일" style="width:${(c.count / total) * 100}%;background:${c.color};"></div>`;
+    });
+    if (offMerged > 0) barHtml += `<div title="휴무 ${offMerged}일" style="width:${(offMerged / total) * 100}%;background:${state.shiftColors.OFF.textColor};"></div>`;
+    const extraHtml = extraKeys.length
+      ? `<div class="stat-grid cols-3" style="margin-top:8px;margin-bottom:0;">` + extraKeys.map(k => {
+          const c = extraCounts[k];
+          return `<div class="stat-box" style="background:${c.bg};"><div class="muted" style="color:${c.color};font-weight:800;">${escapeHtml(k)} <span class="badge ${c.working ? "am" : "off"}" style="font-size:10px;">${c.working ? "출근" : "휴무"}</span></div><div class="num" style="color:${c.color};">${c.count}일</div></div>`;
+        }).join("") + `</div>`
+      : `<div class="muted" style="margin-top:8px;">이번 달 덮어쓰기 항목이 없습니다.</div>`;
     el.innerHTML = `
       <div class="card">
         <div class="card-title"><span>연차 요약 <span class="badge">${alSum.bounds.shortLabel}</span></span> <button class="pill-btn" id="statsGoLeave" style="font-size:11px;padding:3px 9px;">연차 설정 ›</button></div>
@@ -5438,65 +5603,317 @@
           <div class="stat-box"><div class="muted">잔여</div><div class="num" style="color:${alSum.remaining < 0 ? "#DC2626" : "#2563EB"};">${fmtNum(alSum.remaining)}일</div></div>
         </div>
       </div>
-      <div class="card">
+      <div class="card" id="statsWorkCard">
         <div class="card-title">${ym.y}년 ${ym.m}월 근무 집계 <span class="badge">총 ${total}일</span></div>
-        <div class="stat-grid">
-          <div class="stat-box"><div class="muted">총 출근일</div><div class="num" style="color:var(--primary);">${workTotal}일</div></div>
+        <div class="stat-grid cols-3">
+          <div class="stat-box"><div class="muted">총 근무일수</div><div class="num" style="color:var(--primary);">${workDaysTotal}일</div></div>
+          <div class="stat-box"><div class="muted">총 출근일</div><div class="num" style="color:#0D9488;">${workTotal}일</div></div>
           <div class="stat-box"><div class="muted">총 휴무일</div><div class="num" style="color:${state.shiftColors.OFF.textColor};">${offTotal}일</div></div>
-          <div class="stat-box"><div class="muted">오전 (기본)</div><div class="num" style="color:${state.shiftColors.AM.textColor};">${am}일</div></div>
-          <div class="stat-box"><div class="muted">오후 (기본)</div><div class="num" style="color:${state.shiftColors.PM.textColor};">${pm}일</div></div>
         </div>
-        <div class="stacked-bar">
-          <div style="width:${(am/total)*100}%;background:${state.shiftColors.AM.textColor};"></div>
-          <div style="width:${(pm/total)*100}%;background:${state.shiftColors.PM.textColor};"></div>
-          <div style="width:${(workCustom/total)*100}%;background:#0D9488;"></div>
-          <div style="width:${(offTotal/total)*100}%;background:${state.shiftColors.OFF.textColor};"></div>
+        <div class="stat-grid" style="margin-bottom:0;">
+          <div class="stat-box"><div class="muted">오전</div><div class="num" style="color:${state.shiftColors.AM.textColor};">${am}일</div></div>
+          <div class="stat-box"><div class="muted">오후</div><div class="num" style="color:${state.shiftColors.PM.textColor};">${pm}일</div></div>
         </div>
-        <div class="muted" style="margin-top:6px;">기본 휴무 ${offBase}일 · 추가 휴무/연차 ${offCustom}일 · 추가 출근 ${workCustom}일</div>
+        <div class="stacked-bar">${barHtml}</div>
+        <div class="muted" style="margin-top:6px;">총 근무일수 ${workDaysTotal}일 = 총 출근일 ${workTotal}일 + 강휴·연차 등 대체 근무일 ${replacedWorkdayLeave}일 · 총 휴무일 ${offTotal}일</div>
+        <div class="card-title" style="margin-top:12px;font-size:13px;">덮어쓰기 항목별 일수 <span class="badge">근무 집계에 포함</span></div>
+        ${extraHtml}
       </div>
-      <div class="card"><div class="card-title">덮어쓰기 항목별 일수</div>${customHtml}</div>
     `;
     document.getElementById("statsGoLeave").addEventListener("click", () => { annualYear = alPy; openSettings("annual"); });
   }
 
-  function encodeShareCode() {
-    const ymKey = formatYM(currentYM.y, currentYM.m);
-    const payload = { v: 2, name: state.profileName || "동료", anchors: state.anchors, month: ymKey, subStart: state.monthlySub[ymKey] || null };
-    return btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+  /* =====================================================
+     COLLEAGUE WORK COMPARISON (5-1-5-1 직접 선택)
+  ===================================================== */
+  const COL_SLOT_LABELS = ["오전 1", "오전 2", "오전 3", "오전 4", "오전 5", "휴무(오전후)", "오후 1", "오후 2", "오후 3", "오후 4", "오후 5", "휴무(오후후)"];
+
+  function newColleagueId() {
+    return "col_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7);
   }
-  function decodeShareCode(code) { return JSON.parse(decodeURIComponent(escape(atob(code.trim())))); }
-  function copyToClipboard(text) {
-    if (window.AndroidBridge && typeof window.AndroidBridge.copyText === "function") { window.AndroidBridge.copyText(text); return; }
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => showToast("복사되었습니다.")).catch(() => fallbackCopy(text));
-    else fallbackCopy(text);
+
+  function normalizeColleagues(list) {
+    if (!Array.isArray(list)) return [];
+    return list.map((c, i) => {
+      const anchors = (Array.isArray(c && c.anchors) ? c.anchors : [])
+        .filter(a => a && typeof a.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(a.date))
+        .map(a => ({ date: a.date, slot: (((Math.floor(Number(a.slot) || 0) % 12) + 12) % 12) }))
+        .sort((a, b) => a.date.localeCompare(b.date));
+      const out = {
+        id: (c && typeof c.id === "string" && c.id) ? c.id : ("col_mig_" + i + "_" + Math.random().toString(36).slice(2, 7)),
+        name: (c && typeof c.name === "string" && c.name.trim()) ? c.name.trim() : ("동료" + (i + 1)),
+        anchors
+      };
+      if (c && c.month) out.month = c.month;
+      if (c && c.subStart) out.subStart = c.subStart;
+      return out;
+    });
   }
-  function fallbackCopy(text) {
-    const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove();
-    showToast("복사되었습니다.");
+
+  function nextColleagueName() {
+    const names = (state.colleagues || []).map(c => String(c.name || "").trim());
+    const used = new Set(names);
+    let maxNum = 0;
+    names.forEach(nm => {
+      const mm = /^동료\s*(\d+)$/.exec(nm);
+      if (mm) maxNum = Math.max(maxNum, Number(mm[1]) || 0);
+    });
+    let n = Math.max(names.length, maxNum) + 1;
+    while (used.has("동료" + n)) n++;
+    return "동료" + n;
+  }
+
+  // 앱의 기존 5-1-5-1 계산(resolveDayFor)과 동일: 기준일 <= 날짜인 마지막 anchor + 경과일
+  function colleagueSlotAt(anchors, iso) {
+    const sorted = [...(anchors || [])].sort((a, b) => a.date.localeCompare(b.date));
+    let active = null;
+    for (let i = 0; i < sorted.length; i++) if (sorted[i].date <= iso) active = sorted[i];
+    if (!active) active = sorted[0] || { date: "2026-12-01", slot: 0 };
+    const diff = diffDays(active.date, iso);
+    return (((diff + (Number(active.slot) || 0)) % 12) + 12) % 12;
+  }
+
+  function colleagueDayInfo(col, y, m, d) {
+    const iso = formatIso(y, m, d);
+    const slot = colleagueSlotAt(col.anchors, iso);
+    const baseShift = MAIN_CYCLE[slot];
+    const meta = BASE_SHIFT_META[baseShift];
+    const sc = (state.shiftColors && state.shiftColors[baseShift]) || null;
+    return {
+      iso, slot, baseShift,
+      label: (sc && sc.label) ? sc.label : meta.label,
+      color: (sc && sc.textColor) ? sc.textColor : (baseShift === "AM" ? "#2E9E36" : (baseShift === "PM" ? "#6A1B9A" : "#D32F2F"))
+    };
+  }
+
+  function saveColleagueAnchor(col, dateIso, slot) {
+    col.anchors = (col.anchors || []).filter(a => a.date !== dateIso);
+    col.anchors.push({ date: dateIso, slot });
+    col.anchors.sort((a, b) => a.date.localeCompare(b.date));
+    saveState();
+  }
+
+  function colleagueAnchorPreview(col, dateIso, slot) {
+    const testAnchors = (col && Array.isArray(col.anchors) ? col.anchors : []).filter(a => a.date !== dateIso).concat([{ date: dateIso, slot }]);
+    const parts = [];
+    for (let off = 0; off < 11; off++) {
+      const iso = addDaysIso(dateIso, off);
+      const dd = Number(iso.slice(8, 10));
+      const s = colleagueSlotAt(testAnchors, iso);
+      parts.push(dd + "일 " + BASE_SHIFT_META[MAIN_CYCLE[s]].label);
+    }
+    return parts.join(" · ");
+  }
+
+  function buildColleagueTableHtml(y, m) {
+    const dir = state.colleagueViewDir === "vertical" ? "vertical" : "horizontal";
+    const total = daysInMonth(y, m);
+    const cols = state.colleagues || [];
+    const days = [];
+    for (let d = 1; d <= total; d++) {
+      const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+      const iso = formatIso(y, m, d);
+      days.push({ d, dow, iso, today: iso === TODAY_ISO });
+    }
+    const dowCls = dow => dow === 0 ? " cc-sun" : (dow === 6 ? " cc-sat" : "");
+    const dateTxt = o => `<span class="cc-dnum">${o.d}</span> <span class="cc-dow">${WEEKDAYS[o.dow]}</span>`;
+
+    if (dir === "horizontal") {
+      let head = `<tr><th class="cc-sticky-l cc-sticky-t cc-corner">이름</th>`;
+      days.forEach(o => { head += `<th class="cc-sticky-t cc-dayh${dowCls(o.dow)}${o.today ? " cc-today" : ""}">${dateTxt(o)}</th>`; });
+      head += `</tr>`;
+      let meRow = `<tr><th class="cc-sticky-l cc-name cc-me">나</th>`;
+      days.forEach(o => {
+        const info = resolveDay(y, m, o.d);
+        meRow += `<td class="cc-cell cc-me${o.today ? " cc-today" : ""}" style="color:${info.labelColor};">${escapeHtml(info.displayLabel)}</td>`;
+      });
+      meRow += `</tr>`;
+      const colRows = cols.map(c => {
+        let r = `<tr><th class="cc-sticky-l cc-name cc-editable" data-col-id="${escapeHtml(c.id)}" title="탭하여 이름·근무 변경"><span class="cc-name-txt">${escapeHtml(c.name)}</span></th>`;
+        days.forEach(o => {
+          const info = colleagueDayInfo(c, y, m, o.d);
+          r += `<td class="cc-cell cc-editable${o.today ? " cc-today" : ""}" data-col-id="${escapeHtml(c.id)}" data-iso="${o.iso}" style="color:${info.color};">${escapeHtml(info.label)}</td>`;
+        });
+        r += `</tr>`;
+        return r;
+      }).join("");
+      return `<table class="cc-table cc-h"><thead>${head}</thead><tbody>${meRow}${colRows}</tbody></table>`;
+    }
+
+    let head = `<tr><th class="cc-sticky-l cc-sticky-t cc-corner">날짜</th><th class="cc-sticky-t cc-meh">나</th>`;
+    cols.forEach(c => {
+      head += `<th class="cc-sticky-t cc-colh cc-editable" data-col-id="${escapeHtml(c.id)}" title="탭하여 이름·근무 변경"><span class="cc-name-txt">${escapeHtml(c.name)}</span></th>`;
+    });
+    head += `</tr>`;
+    const rows = days.map(o => {
+      const my = resolveDay(y, m, o.d);
+      let r = `<tr><th class="cc-sticky-l cc-date${dowCls(o.dow)}${o.today ? " cc-today" : ""}">${dateTxt(o)}</th>`;
+      r += `<td class="cc-cell cc-me${o.today ? " cc-today" : ""}" style="color:${my.labelColor};">${escapeHtml(my.displayLabel)}</td>`;
+      cols.forEach(c => {
+        const info = colleagueDayInfo(c, y, m, o.d);
+        r += `<td class="cc-cell cc-editable${o.today ? " cc-today" : ""}" data-col-id="${escapeHtml(c.id)}" data-iso="${o.iso}" style="color:${info.color};">${escapeHtml(info.label)}</td>`;
+      });
+      r += `</tr>`;
+      return r;
+    }).join("");
+    return `<table class="cc-table cc-v"><thead>${head}</thead><tbody>${rows}</tbody></table>`;
+  }
+
+  function openColleagueAddModal() {
+    let nameVal = nextColleagueName();
+    const defDate = formatIso(currentYM.y, currentYM.m, 1);
+    let dateVal = defDate;
+    let slotVal = null;
+
+    openModal("동료 추가", body => {
+      const nLabel = document.createElement("label"); nLabel.className = "field-label"; nLabel.htmlFor = "ccAddName"; nLabel.textContent = "이름";
+      body.appendChild(nLabel);
+      const nInput = document.createElement("input"); nInput.id = "ccAddName"; nInput.className = "input"; nInput.value = nameVal; nInput.maxLength = 24; nInput.placeholder = "동료 이름";
+      nInput.addEventListener("input", () => { nameVal = nInput.value; });
+      body.appendChild(nInput);
+
+      const dLabel = document.createElement("label"); dLabel.className = "field-label"; dLabel.htmlFor = "ccAddDate"; dLabel.textContent = "기준 날짜";
+      body.appendChild(dLabel);
+      const dInput = document.createElement("input"); dInput.id = "ccAddDate"; dInput.type = "date"; dInput.className = "input"; dInput.value = dateVal;
+      dInput.addEventListener("change", () => { dateVal = dInput.value || defDate; syncPreview(); });
+      body.appendChild(dInput);
+
+      const sLabel = document.createElement("div"); sLabel.className = "field-label"; sLabel.textContent = "5-1-5-1 기준 근무 (기준 날짜에 하는 근무)";
+      body.appendChild(sLabel);
+
+      const pv = document.createElement("div"); pv.className = "muted cc-preview"; body.appendChild(pv);
+      function syncPreview() {
+        if (slotVal == null) { pv.textContent = "기준 날짜에 하는 근무를 선택하면 5-1-5-1 주기로 자동으로 채워집니다."; return; }
+        pv.textContent = `${dotDate(dateVal)} ${COL_SLOT_LABELS[slotVal]} 기준 → ${colleagueAnchorPreview(null, dateVal, slotVal)}`;
+      }
+
+      const grid = document.createElement("div"); grid.className = "slot-grid cc-slot-grid";
+      for (let i = 0; i < 12; i++) {
+        const b = document.createElement("button"); b.type = "button";
+        b.className = "slot-btn" + (slotVal === i ? " active" : ""); b.dataset.slot = String(i);
+        b.textContent = COL_SLOT_LABELS[i];
+        b.addEventListener("click", () => {
+          slotVal = i;
+          grid.querySelectorAll(".slot-btn").forEach((x, idx) => x.classList.toggle("active", idx === i));
+          syncPreview();
+        });
+        grid.appendChild(b);
+      }
+      body.appendChild(grid);
+      dInput.dispatchEvent(new Event("change"));
+
+      const addBtn = document.createElement("button"); addBtn.type = "button"; addBtn.id = "ccAddConfirmBtn"; addBtn.className = "btn btn-primary btn-block"; addBtn.textContent = "동료 추가";
+      addBtn.addEventListener("click", () => {
+        if (!dateVal) { showToast("기준 날짜를 선택해 주세요."); return; }
+        if (slotVal == null) { showToast("기준 근무를 선택해 주세요."); return; }
+        const nm = (nInput.value || "").trim() || nextColleagueName();
+        const col = { id: newColleagueId(), name: nm, anchors: [{ date: dateVal, slot: slotVal }] };
+        state.colleagues.push(col);
+        saveState(); closeModal(); renderColleaguesTab();
+        showToast(`${col.name} 추가 · ${dotDate(dateVal)} ${COL_SLOT_LABELS[slotVal]} 기준`);
+      });
+      body.appendChild(addBtn);
+    });
+  }
+
+  function openColleagueModal(colId, clickedIso) {
+    const col = (state.colleagues || []).find(c => c.id === colId);
+    if (!col) return;
+    const instantApply = !!clickedIso;
+    const anchorDate = (col.anchors && col.anchors.length) ? col.anchors[col.anchors.length - 1].date : formatIso(currentYM.y, currentYM.m, 1);
+    let dateVal = clickedIso || anchorDate;
+    const slotAtDate = (iso) => {
+      const a = (col.anchors || []).find(x => x.date === iso);
+      return a ? a.slot : colleagueSlotAt(col.anchors, iso);
+    };
+    let slotVal = slotAtDate(dateVal);
+
+    openModal(col.name || "동료", body => {
+      // 1) 이름 변경
+      const nLabel = document.createElement("label"); nLabel.className = "field-label"; nLabel.htmlFor = "ccEditName"; nLabel.textContent = "이름 변경";
+      body.appendChild(nLabel);
+      const nRow = document.createElement("div"); nRow.style.display = "flex"; nRow.style.gap = "6px";
+      const nInput = document.createElement("input"); nInput.id = "ccEditName"; nInput.className = "input"; nInput.value = col.name || ""; nInput.maxLength = 24; nInput.style.flex = "1";
+      const nSave = document.createElement("button"); nSave.type = "button"; nSave.id = "ccNameSaveBtn"; nSave.className = "btn btn-outline"; nSave.textContent = "이름 저장";
+      nSave.addEventListener("click", () => {
+        const nm = (nInput.value || "").trim();
+        if (!nm) { showToast("이름을 입력해 주세요."); return; }
+        col.name = nm; saveState(); closeModal(); renderColleaguesTab();
+        showToast(`이름이 "${nm}"(으)로 저장되었습니다.`);
+      });
+      nRow.appendChild(nInput); nRow.appendChild(nSave); body.appendChild(nRow);
+
+      // 2) 5-1-5-1 기준 근무 변경
+      const sLabel = document.createElement("div"); sLabel.className = "field-label"; sLabel.textContent = "5-1-5-1 기준 근무 변경";
+      body.appendChild(sLabel);
+      const dInput = document.createElement("input"); dInput.id = "ccEditDate"; dInput.type = "date"; dInput.className = "input"; dInput.value = dateVal;
+      body.appendChild(dInput);
+
+      const pv = document.createElement("div"); pv.className = "muted cc-preview"; body.appendChild(pv);
+      const grid = document.createElement("div"); grid.className = "slot-grid cc-slot-grid";
+      const setActive = () => grid.querySelectorAll(".slot-btn").forEach((x, idx) => x.classList.toggle("active", idx === slotVal));
+      function syncPreview() {
+        pv.textContent = `${dotDate(dateVal)} ${COL_SLOT_LABELS[slotVal]} 기준 → ${colleagueAnchorPreview(col, dateVal, slotVal)}`;
+      }
+      for (let i = 0; i < 12; i++) {
+        const b = document.createElement("button"); b.type = "button"; b.className = "slot-btn"; b.dataset.slot = String(i); b.textContent = COL_SLOT_LABELS[i];
+        b.addEventListener("click", () => {
+          slotVal = i; setActive();
+          if (instantApply) applyFromSlot(); else syncPreview();
+        });
+        grid.appendChild(b);
+      }
+      body.appendChild(grid);
+      dInput.addEventListener("change", () => {
+        dateVal = dInput.value || anchorDate;
+        slotVal = slotAtDate(dateVal);
+        setActive(); syncPreview();
+      });
+      setActive(); syncPreview();
+
+      function applyFromSlot() {
+        saveColleagueAnchor(col, dateVal, slotVal);
+        closeModal(); renderColleaguesTab();
+        const mm = Number(dateVal.slice(5, 7)), dd = Number(dateVal.slice(8, 10));
+        showToast(`${col.name} · ${mm}/${dd} ${COL_SLOT_LABELS[slotVal]} 기준 적용`);
+      }
+
+      if (instantApply) {
+        const hint = document.createElement("div"); hint.className = "muted"; hint.textContent = "근무를 고르면 이 날짜 기준으로 바로 적용됩니다.";
+        body.appendChild(hint);
+      } else {
+        const applyBtn = document.createElement("button"); applyBtn.type = "button"; applyBtn.id = "ccApplyBtn"; applyBtn.className = "btn btn-primary btn-block"; applyBtn.textContent = "근무 저장";
+        applyBtn.addEventListener("click", applyFromSlot);
+        body.appendChild(applyBtn);
+      }
+
+      // 3) 동료 삭제
+      const delBtn = document.createElement("button"); delBtn.type = "button"; delBtn.id = "ccDeleteBtn"; delBtn.className = "btn btn-danger btn-block"; delBtn.textContent = "동료 삭제";
+      delBtn.addEventListener("click", () => {
+        state.colleagues = state.colleagues.filter(c => c.id !== col.id);
+        saveState(); closeModal(); renderColleaguesTab(); showToast(`${col.name} 삭제됨`);
+      });
+      body.appendChild(delBtn);
+    });
   }
 
   function renderColleaguesTab() {
     const el = document.getElementById("colleaguesContent");
-    const ymKey = formatYM(currentYM.y, currentYM.m);
-    const myToday = resolveDay(TODAY.y, TODAY.m, TODAY.d);
-
-    let compHtml = `<div class="list-item"><div><div style="font-size:13.5px;font-weight:800;">${escapeHtml(state.profileName || "나")} (나)</div><div class="muted">오늘 ${TODAY.m}/${TODAY.d}</div></div><div><span class="badge" style="color:${myToday.labelColor};background:${myToday.bgColor || "#F3F4F6"};">${escapeHtml(myToday.displayLabel)}</span>${myToday.subCode ? ` <span class="badge">보조 ${myToday.subCode}</span>` : ""}</div></div>`;
-    state.colleagues.forEach((c, idx) => {
-      const mSub = c.month && c.subStart ? { [c.month]: c.subStart } : {};
-      const info = resolveDayFor(TODAY.y, TODAY.m, TODAY.d, c.anchors || [], mSub, {}, {}, true);
-      compHtml += `<div class="list-item"><div><div style="font-size:13.5px;font-weight:800;">${escapeHtml(c.name)}</div><div class="muted">기준: ${(c.anchors && c.anchors[c.anchors.length - 1]?.date) || "-"}</div></div><div style="display:flex;align-items:center;gap:5px;"><span class="badge" style="color:${info.labelColor};background:${info.bgColor || "#F3F4F6"};">${escapeHtml(info.displayLabel)}</span>${info.subCode ? `<span class="badge">보조 ${info.subCode}</span>` : ""}<button class="btn btn-danger btn-sm" data-del-col="${idx}">삭제</button></div></div>`;
-    });
+    const y = currentYM.y, m = currentYM.m;
+    const dir = state.colleagueViewDir === "vertical" ? "vertical" : "horizontal";
 
     el.innerHTML = `
-      <div class="card">
-        <div class="card-title">내 근무표 공유 코드</div>
-        <div style="display:flex;gap:6px;margin-bottom:8px;"><input id="myNameInput" class="input" placeholder="내 이름/닉네임" value="${escapeHtml(state.profileName || "나")}"><button id="saveNameBtn" class="btn btn-outline">저장</button></div>
-        <div class="muted" style="margin-bottom:8px;">내 5-1-5-1 기준일과 ${currentYM.m}월 보조 시작 번호(${state.monthlySub[ymKey] || "미설정"})를 코드 한 줄로 공유합니다.</div>
-        <div style="display:flex;gap:6px;"><button id="copyShareBtn" class="btn btn-primary" style="flex:1;">공유 코드 복사</button><button id="sendShareBtn" class="btn btn-outline" style="flex:1;">카톡·앱 공유</button></div>
-      </div>
-      <div class="card">
-        <div class="card-title">오늘(${TODAY.m}/${TODAY.d}) 동료 근무 비교</div>${compHtml}
-        <div style="display:flex;gap:6px;margin-top:10px;"><input id="colCodeInput" class="input" placeholder="동료 공유 코드 붙여넣기"><button id="addColBtn" class="btn btn-primary">추가</button></div>
+      <div class="card cc-card">
+        <div class="card-title">동료 근무 비교 <span class="cc-month">${y}년 ${m}월</span></div>
+        <div class="cc-head">
+          <div class="seg-group cc-dir-seg" role="group" aria-label="비교 방향">
+            <button type="button" class="seg-btn cc-dir-btn${dir === "horizontal" ? " active" : ""}" data-cc-dir="horizontal">좌→우</button>
+            <button type="button" class="seg-btn cc-dir-btn${dir === "vertical" ? " active" : ""}" data-cc-dir="vertical">상→하</button>
+          </div>
+          <span class="muted cc-hint">이름·칸을 탭하면 변경</span>
+        </div>
+        <div class="cc-scroll" id="ccScroll">${buildColleagueTableHtml(y, m)}</div>
+        <button type="button" id="addColBtn" class="btn btn-outline btn-block cc-add-btn">+ 동료 추가</button>
       </div>
       <div class="card">
         <div class="card-title">데이터 백업 · 복원 (JSON)</div>
@@ -5506,26 +5923,20 @@
       </div>
     `;
 
-    document.getElementById("saveNameBtn").addEventListener("click", () => { state.profileName = document.getElementById("myNameInput").value.trim() || "나"; saveState(); renderColleaguesTab(); showToast("이름이 저장되었습니다."); });
-    document.getElementById("copyShareBtn").addEventListener("click", () => copyToClipboard(encodeShareCode()));
-    document.getElementById("sendShareBtn").addEventListener("click", () => {
-      const msg = `[교대근무] ${state.profileName || "동료"} 공유 코드\n${encodeShareCode()}`;
-      if (window.AndroidBridge && typeof window.AndroidBridge.shareText === "function") window.AndroidBridge.shareText("근무표 공유 코드", msg);
-      else if (navigator.share) navigator.share({ title: "근무표 공유 코드", text: msg }).catch(() => {});
-      else copyToClipboard(msg);
-    });
-    document.getElementById("addColBtn").addEventListener("click", () => {
-      const val = document.getElementById("colCodeInput").value.trim();
-      if (!val) { showToast("코드를 붙여넣어 주세요."); return; }
-      try {
-        const line = val.split(/\s+/).pop();
-        const obj = decodeShareCode(line);
-        if (!obj || !Array.isArray(obj.anchors)) throw new Error("invalid");
-        state.colleagues.push({ name: String(obj.name || "동료"), anchors: obj.anchors, month: obj.month || null, subStart: obj.subStart || null });
-        saveState(); renderColleaguesTab(); showToast(`${obj.name || "동료"} 추가 완료`);
-      } catch (e) { showToast("공유 코드 형식이 올바르지 않습니다."); }
-    });
-    el.querySelectorAll("[data-del-col]").forEach(b => b.addEventListener("click", () => { state.colleagues.splice(Number(b.dataset.delCol), 1); saveState(); renderColleaguesTab(); }));
+    el.querySelectorAll(".cc-dir-btn").forEach(btn => btn.addEventListener("click", () => {
+      const v = btn.dataset.ccDir === "vertical" ? "vertical" : "horizontal";
+      if ((state.colleagueViewDir === "vertical" ? "vertical" : "horizontal") === v) return;
+      state.colleagueViewDir = v; saveState(); renderColleaguesTab();
+    }));
+
+    el.querySelectorAll("[data-col-id]").forEach(cell => cell.addEventListener("click", () => {
+      const id = cell.dataset.colId;
+      if (!state.colleagues.some(c => c.id === id)) return;
+      openColleagueModal(id, cell.dataset.iso || null);
+    }));
+
+    document.getElementById("addColBtn").addEventListener("click", openColleagueAddModal);
+
     document.getElementById("exportJsonBtn").addEventListener("click", () => {
       const fileName = `교대근무_백업_${TODAY_ISO}.json`;
       const content = JSON.stringify(state, null, 2);
@@ -5554,6 +5965,7 @@
   });
 
   function renderActiveTab() {
+    refreshToday();
     applyVisualVars(); renderTopBar();
     if (activeTab === "calendar") renderCalendar();
     else if (activeTab === "gallery") renderGalleryTab();
@@ -5573,12 +5985,25 @@
 
   document.getElementById("btnPrev").addEventListener("click", () => { if (activeTab === "calendar") slideBy(-1); else { currentYM = addMonths(currentYM, -1); renderActiveTab(); } });
   document.getElementById("btnNext").addEventListener("click", () => { if (activeTab === "calendar") slideBy(1); else { currentYM = addMonths(currentYM, 1); renderActiveTab(); } });
-  document.getElementById("btnToday").addEventListener("click", () => { currentYM = { y: TODAY.y, m: TODAY.m }; renderAll(); showToast("오늘 달로 이동했습니다."); });
+  document.getElementById("btnToday").addEventListener("click", () => { refreshToday(); currentYM = { y: TODAY.y, m: TODAY.m }; renderAll(); showToast("오늘 달로 이동했습니다."); });
   document.querySelectorAll(".seg-btn[data-layout]").forEach(btn => btn.addEventListener("click", () => { state.layoutMode = btn.dataset.layout; saveState(); renderCalendar(); }));
   document.querySelectorAll(".tab-btn").forEach(btn => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
 
   let resizeTimer = null;
   window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (state.layoutMode === "auto" && !settingsOpen) renderCalendar(); }, 100); });
+
+  // 자정이 지나면 KST '오늘'을 다시 계산해 달력의 오늘 강조·오늘 버튼이 하루 늦게 머물지 않게 한다.
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) return;
+    const before = TODAY_ISO;
+    refreshToday();
+    if (before !== TODAY_ISO) renderAll();
+  });
+  setInterval(() => {
+    const before = TODAY_ISO;
+    refreshToday();
+    if (before !== TODAY_ISO) renderAll();
+  }, 60000);
 
   renderCalendar();
 })();

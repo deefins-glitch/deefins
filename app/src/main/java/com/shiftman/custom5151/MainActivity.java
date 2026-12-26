@@ -12,6 +12,7 @@ import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.provider.MediaStore;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowInsets;
@@ -122,6 +123,64 @@ public class MainActivity extends Activity {
                 }
                 fileChooserCallback = callback;
 
+                boolean wantsImage = false;
+                String[] acceptTypes = (params != null) ? params.getAcceptTypes() : null;
+                if (acceptTypes != null) {
+                    for (String type : acceptTypes) {
+                        if (type != null && type.trim().toLowerCase(java.util.Locale.ROOT).startsWith("image/")) {
+                            wantsImage = true;
+                            break;
+                        }
+                    }
+                }
+                boolean allowMultiple = (params != null && params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
+
+                if (wantsImage) {
+                    Intent[] candidates;
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        Intent photoPicker = new Intent(MediaStore.ACTION_PICK_IMAGES);
+                        photoPicker.setType("image/*");
+                        if (allowMultiple) {
+                            photoPicker.putExtra(MediaStore.EXTRA_PICK_IMAGES_MAX, 20);
+                        }
+                        Intent galleryPick = new Intent(Intent.ACTION_PICK, MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
+                        galleryPick.setType("image/*");
+                        if (allowMultiple) {
+                            galleryPick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                        }
+                        Intent fallback = new Intent(Intent.ACTION_GET_CONTENT);
+                        fallback.addCategory(Intent.CATEGORY_OPENABLE);
+                        fallback.setType("image/*");
+                        if (allowMultiple) {
+                            fallback.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                        }
+                        candidates = new Intent[]{photoPicker, galleryPick, fallback};
+                    } else {
+                        Intent galleryPick = new Intent(Intent.ACTION_PICK, MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
+                        galleryPick.setType("image/*");
+                        if (allowMultiple) {
+                            galleryPick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                        }
+                        Intent fallback = new Intent(Intent.ACTION_GET_CONTENT);
+                        fallback.addCategory(Intent.CATEGORY_OPENABLE);
+                        fallback.setType("image/*");
+                        if (allowMultiple) {
+                            fallback.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                        }
+                        candidates = new Intent[]{galleryPick, fallback};
+                    }
+                    for (Intent imgIntent : candidates) {
+                        try {
+                            startActivityForResult(imgIntent, REQ_FILE_CHOOSER);
+                            return true;
+                        } catch (Exception ignored) {
+                        }
+                    }
+                    fileChooserCallback = null;
+                    Toast.makeText(MainActivity.this, "갤러리를 열 수 없습니다.", Toast.LENGTH_SHORT).show();
+                    return false;
+                }
+
                 Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
                 intent.addCategory(Intent.CATEGORY_OPENABLE);
                 intent.setType("*/*");
@@ -180,10 +239,14 @@ public class MainActivity extends Activity {
             if (fileChooserCallback == null) return;
             Uri[] results = null;
             if (resultCode == RESULT_OK && data != null) {
-                if (data.getData() != null) {
+                if (data.getClipData() != null && data.getClipData().getItemCount() > 0) {
+                    int count = data.getClipData().getItemCount();
+                    results = new Uri[count];
+                    for (int i = 0; i < count; i++) {
+                        results[i] = data.getClipData().getItemAt(i).getUri();
+                    }
+                } else if (data.getData() != null) {
                     results = new Uri[]{data.getData()};
-                } else if (data.getClipData() != null && data.getClipData().getItemCount() > 0) {
-                    results = new Uri[]{data.getClipData().getItemAt(0).getUri()};
                 }
             }
             fileChooserCallback.onReceiveValue(results);
