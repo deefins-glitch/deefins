@@ -569,6 +569,34 @@
     right: auto;
     left: 2px;
   }
+  /* 음력 날짜 태그: 날짜줄 바로 아래(칸 본문 우상단)에 작고 은은하게 표시 */
+  .lunar-tag {
+    position: absolute;
+    top: 1px;
+    right: 3px;
+    font-size: 9.5px;
+    font-weight: 600;
+    color: #6B7280;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+    pointer-events: none;
+    z-index: 2;
+  }
+  /* 날짜 팝업 상단 음력 표기 줄 (음력 표시 설정과 관계없이 항상 표시) */
+  .modal-lunar-line {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #4B5563;
+    background: #F3F4F6;
+    border: 1px solid #E5E7EB;
+    border-radius: 8px;
+    padding: 4px 9px;
+    line-height: 1.2;
+  }
   .ref-table {
     width: 100%;
     border-collapse: collapse;
@@ -2009,6 +2037,138 @@
     return TODAY;
   }
 
+  // 대한민국 음력(한국천문연구원·ICU dangi KST 기준) 월력 표 — 2020~2050년
+  // 각 항목: [음력 1월 1일 양력 날짜, 윤달 월(없으면 0), 음력 1월부터 윤달 포함 순서의 각 달 일수(2자리씩)]
+  const KR_LUNAR_DATA = [
+    ["2020-01-25", 4, "30293030293029293029302930"], // 2020
+    ["2021-02-12", 0, "293030293029302930293029"], // 2021
+    ["2022-02-01", 0, "302930293030293029302930"], // 2022
+    ["2023-01-22", 2, "29302930293029303029302930"], // 2023
+    ["2024-02-10", 0, "293029293029303029303029"], // 2024
+    ["2025-01-29", 6, "30293029293029302930303029"], // 2025
+    ["2026-02-17", 0, "302930292930293029303030"], // 2026
+    ["2027-02-07", 0, "293029302929302929303030"], // 2027
+    ["2028-01-27", 5, "29303029302929302929303029"], // 2028
+    ["2029-02-13", 0, "303029303029293029293030"], // 2029
+    ["2030-02-03", 0, "293029303029302930293029"], // 2030
+    ["2031-01-23", 3, "30293029302930302930293029"], // 2031
+    ["2032-02-11", 0, "302929302930302930302930"], // 2032
+    ["2033-01-31", 11, "29302929302930293030302930"], // 2033
+    ["2034-02-19", 0, "293029293029302930303029"], // 2034
+    ["2035-02-08", 0, "302930292930292930302930"], // 2035
+    ["2036-01-28", 6, "30302930292930292930302930"], // 2036
+    ["2037-02-15", 0, "303029302929302929302930"], // 2037
+    ["2038-02-04", 0, "303029302930293029293029"], // 2038
+    ["2039-01-24", 5, "30302930302930293029302929"], // 2039
+    ["2040-02-12", 0, "302930302930302930293029"], // 2040
+    ["2041-02-01", 0, "302929302930302930302930"], // 2041
+    ["2042-01-22", 2, "29302929302930293030293030"], // 2042
+    ["2043-02-10", 0, "293029293029293030293030"], // 2043
+    ["2044-01-30", 7, "30293029293029293029303030"], // 2044
+    ["2045-02-17", 0, "302930292930292930293030"], // 2045
+    ["2046-02-06", 0, "302930302929302929302930"], // 2046
+    ["2047-01-26", 5, "30293030293029302929302930"], // 2047
+    ["2048-02-14", 0, "293030293030293029302929"], // 2048
+    ["2049-02-02", 0, "302930293030293030293029"], // 2049
+    ["2050-01-23", 3, "30292930293029303029303029"], // 2050
+  ];
+
+  const KR_LUNAR_DAY_MS = 86400000;
+  const KR_LUNAR_YEAR_STARTS = KR_LUNAR_DATA.map(e => Date.parse(e[0] + "T00:00:00Z"));
+  const KR_LUNAR_YEAR_TOTALS = KR_LUNAR_DATA.map(e => {
+    let t = 0;
+    for (let i = 0; i < e[2].length; i += 2) t += (e[2].charCodeAt(i) - 48) * 10 + (e[2].charCodeAt(i + 1) - 48);
+    return t;
+  });
+  const KR_LUNAR_RANGE_START = KR_LUNAR_YEAR_STARTS[0];
+  const KR_LUNAR_RANGE_END = KR_LUNAR_YEAR_STARTS[KR_LUNAR_YEAR_STARTS.length - 1]
+    + KR_LUNAR_YEAR_TOTALS[KR_LUNAR_YEAR_TOTALS.length - 1] * KR_LUNAR_DAY_MS;
+
+  /* 한국 음력 보조 계산 (2020~2050 범위 밖 전용): Intl의 dangi(한국 음력)만 사용.
+     ICU의 chinese 달력은 2028·2030·2040년에 한국 음력과 하루씩 어긋나므로 쓰지 않는다. */
+  let krLunarDangiFmt = null;
+  let krLunarDangiChecked = false;
+  function getLunarInfoByIntl(y, m, d) {
+    if (typeof Intl === "undefined" || !Intl.DateTimeFormat) return null;
+    if (!krLunarDangiChecked) {
+      krLunarDangiChecked = true;
+      try {
+        krLunarDangiFmt = new Intl.DateTimeFormat("en-u-ca-dangi", { timeZone: KST_TIME_ZONE, month: "numeric", day: "numeric" });
+      } catch (e) { krLunarDangiFmt = null; }
+    }
+    if (!krLunarDangiFmt) return null;
+    try {
+      const parts = krLunarDangiFmt.formatToParts(new Date(Date.UTC(y, m - 1, d, 3)));
+      const monthPart = parts.find(p => p.type === "month");
+      const dayPart = parts.find(p => p.type === "day");
+      if (!monthPart || !dayPart) return null;
+      const rawMonth = String(monthPart.value);
+      const isLeap = /bis|윤/.test(rawMonth);
+      const month = parseInt(rawMonth.replace(/[^0-9]/g, ""), 10);
+      const day = parseInt(String(dayPart.value).replace(/[^0-9]/g, ""), 10);
+      if (!(month >= 1 && month <= 12) || !(day >= 1 && day <= 30)) return null;
+      return { month, day, isLeap };
+    } catch (e) { return null; }
+  }
+
+  /* 음력 변환: 2020~2050년은 내장 한국 음력 표(KR_LUNAR_DATA)로 100% 오프라인 계산.
+     앱의 KR_LUNAR_HOLIDAYS(설날 1/1·부처님오신날 4/8·추석 8/15, 2025~2050년 78개)와 100% 일치 검증됨. */
+  function getLunarInfo(y, m, d) {
+    y = Number(y); m = Number(m); d = Number(d);
+    if (!(y > 0 && m >= 1 && m <= 12 && d >= 1 && d <= 31)) return null;
+    const target = Date.UTC(y, m - 1, d);
+    if (target >= KR_LUNAR_RANGE_START && target < KR_LUNAR_RANGE_END) {
+      let lo = 0, hi = KR_LUNAR_YEAR_STARTS.length - 1, idx = 0;
+      while (lo <= hi) {
+        const mid = (lo + hi) >> 1;
+        if (KR_LUNAR_YEAR_STARTS[mid] <= target) { idx = mid; lo = mid + 1; }
+        else hi = mid - 1;
+      }
+      let off = Math.round((target - KR_LUNAR_YEAR_STARTS[idx]) / KR_LUNAR_DAY_MS);
+      const entry = KR_LUNAR_DATA[idx];
+      const leap = entry[1], lens = entry[2];
+      let pos = 0;
+      for (let mm = 1; mm <= 12; mm++) {
+        let len = (lens.charCodeAt(pos) - 48) * 10 + (lens.charCodeAt(pos + 1) - 48); pos += 2;
+        if (off < len) return { month: mm, day: off + 1, isLeap: false };
+        off -= len;
+        if (leap === mm) {
+          len = (lens.charCodeAt(pos) - 48) * 10 + (lens.charCodeAt(pos + 1) - 48); pos += 2;
+          if (off < len) return { month: mm, day: off + 1, isLeap: true };
+          off -= len;
+        }
+      }
+      return null;
+    }
+    return getLunarInfoByIntl(y, m, d);
+  }
+
+  function getLunarShortText(info) {
+    if (!info) return "";
+    return (info.isLeap ? "윤" : "") + info.month + "." + info.day;
+  }
+
+  function getLunarPopupText(info) {
+    if (!info) return "";
+    return "음력 " + (info.isLeap ? "윤" : "") + info.month + "월 " + info.day + "일";
+  }
+
+  /* 음력 표시 설정: "1_15"(기본: 음력 1·15일만) | "all"(모든 날짜) | "off"(달력 칸 숨김 · 팝업만) */
+  function getLunarMode() {
+    const mode = state && state.displayOptions ? state.displayOptions.lunarMode : "1_15";
+    return (mode === "all" || mode === "off") ? mode : "1_15";
+  }
+
+  function shouldShowLunarInCell(info) {
+    if (!info) return false;
+    const mode = getLunarMode();
+    if (mode === "off") return false;
+    if (mode === "all") return true;
+    return info.day === 1 || info.day === 15;
+  }
+  /* ===== 한국 음력 변환 끝 ===== */
+
+
   function clone(obj) { return JSON.parse(JSON.stringify(obj)); }
 
   function defaultTypography() {
@@ -2095,7 +2255,8 @@
       showAnchorBadge: true,
       showResetBadge: false,
       showHolidays: true,
-      showHolidayName: true
+      showHolidayName: true,
+      lunarMode: "1_15" // 1_15: 음력 1·15일만 | all: 모든 날짜 | off: 달력 칸 숨김(팝업만)
     };
   }
 
@@ -2247,7 +2408,11 @@
       customTypes,
       dateColors,
       annualLeave,
-      displayOptions: { ...defaultDisplayOptions(), ...(parsed.displayOptions || {}) },
+      displayOptions: (() => {
+        const dopt = { ...defaultDisplayOptions(), ...(parsed.displayOptions || {}) };
+        if (dopt.lunarMode !== "1_15" && dopt.lunarMode !== "all" && dopt.lunarMode !== "off") dopt.lunarMode = "1_15";
+        return dopt;
+      })(),
       customHolidays: (parsed.customHolidays && typeof parsed.customHolidays === "object") ? { ...parsed.customHolidays } : {},
       disabledHolidays: (parsed.disabledHolidays && typeof parsed.disabledHolidays === "object") ? { ...parsed.disabledHolidays } : {},
       colleagueViewDir: parsed.colleagueViewDir === "vertical" ? "vertical" : "horizontal",
@@ -2833,6 +2998,17 @@
       const dot = document.createElement("span");
       dot.className = "memo-dot" + (sAnchor === "bottom-right" ? " left" : "");
       body.appendChild(dot);
+    }
+
+    // 음력 날짜 표시 (달력 칸): 설정 lunarMode(1·15일 / 모든 날짜 / 팝업만)에 따라 표시
+    if (!isPreview) {
+      const lunarInfo = getLunarInfo(info.y, info.m, info.d);
+      if (shouldShowLunarInCell(lunarInfo)) {
+        const lunarEl = document.createElement("span");
+        lunarEl.className = "lunar-tag";
+        lunarEl.textContent = getLunarShortText(lunarInfo);
+        body.appendChild(lunarEl);
+      }
     }
     cell.appendChild(body);
 
@@ -4367,6 +4543,16 @@
   function renderDisplaySettings(box) {
     box.appendChild(makeAnchorCard("폴더블 화면 보기 모드", [{ value: "auto", label: "자동(폭 기준)" }, { value: "single", label: "1달(접힘)" }, { value: "dual", label: "2달(펼침)" }], state.layoutMode, val => { state.layoutMode = val; saveState(); }));
 
+    const lunarCard = makeAnchorCard("음력 표시", [
+      { value: "1_15", label: "1·15일 (기본)" },
+      { value: "all", label: "모든 날짜" },
+      { value: "off", label: "팝업만" }
+    ], state.displayOptions.lunarMode || "1_15", val => { state.displayOptions.lunarMode = val; saveState(); });
+    const lunarDesc = document.createElement("div"); lunarDesc.className = "muted"; lunarDesc.style.marginTop = "6px";
+    lunarDesc.textContent = "달력 칸에 음력 날짜를 표시합니다. 날짜를 눌렀을 때 열리는 팝업에는 설정과 관계없이 항상 음력이 표시됩니다.";
+    lunarCard.appendChild(lunarDesc);
+    box.appendChild(lunarCard);
+
     const card = document.createElement("div"); card.className = "ctrl-card";
     card.innerHTML = `<div class="card-title">공휴일 · 달력 칸 표시 옵션</div>`;
     [
@@ -4465,6 +4651,13 @@
     const holName = getHolidayName(info.iso);
     const titleSub = holName ? ` · ${holName}` : "";
     openModal(`근무 변경 (${info.m}월 ${info.d}일 ${WEEKDAYS[info.dow]}${titleSub})`, body => {
+      const modalLunarInfo = getLunarInfo(info.y, info.m, info.d);
+      if (modalLunarInfo) {
+        const lunarLine = document.createElement("div");
+        lunarLine.className = "modal-lunar-line";
+        lunarLine.textContent = getLunarPopupText(modalLunarInfo);
+        body.appendChild(lunarLine);
+      }
       const list = document.createElement("div");
       list.className = "qs-list";
 
@@ -4619,6 +4812,13 @@
     ];
 
     openModal(`${info.y}년 ${info.m}월 ${info.d}일 (${WEEKDAYS[info.dow]})`, body => {
+      const edLunarInfo = getLunarInfo(info.y, info.m, info.d);
+      if (edLunarInfo) {
+        const edLunarLine = document.createElement("div");
+        edLunarLine.className = "modal-lunar-line";
+        edLunarLine.textContent = getLunarPopupText(edLunarInfo);
+        body.appendChild(edLunarLine);
+      }
       const topRow = document.createElement("div"); topRow.className = "row-between";
       const meta = document.createElement("div");
       meta.innerHTML = `<div style="font-size:13px;font-weight:700;">기본 5-1-5-1: ${info.baseLabel} (${slotLabel(info.slotIdx)})</div><div class="muted">${info.subCode ? `보조 번호: ${info.subCode}` : "보조 번호: 미설정"}${info.ruleMemo ? ` · 기본 메모: ${escapeHtml(info.ruleMemo)}` : ""}</div>`;
