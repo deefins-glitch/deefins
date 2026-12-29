@@ -171,11 +171,103 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 6px;
-    padding: 5px 10px;
+    gap: 5px;
+    padding: 5px 8px;
     border-bottom: 1px solid var(--border);
     background: #FAFAFA;
     flex-shrink: 0;
+  }
+  .weather-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 4px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: #FFFFFF;
+    color: var(--text);
+    font-size: 11.5px;
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+    cursor: pointer;
+    min-width: 0;
+    flex-shrink: 1;
+    transition: background .12s, border-color .12s;
+  }
+  .weather-chip:active {
+    background: #EFF6FF;
+    border-color: #93C5FD;
+  }
+  .weather-chip .wc-ico { font-size: 13px; line-height: 1; }
+  .weather-chip .wc-txt { overflow: hidden; text-overflow: ellipsis; }
+  .weather-chip .wc-tag {
+    font-size: 9px;
+    font-weight: 700;
+    color: #9A3412;
+    background: #FFEDD5;
+    border-radius: 4px;
+    padding: 1px 3px;
+    margin-left: 1px;
+  }
+  .cell-weather-ico {
+    position: absolute;
+    right: 3px;
+    bottom: 2px;
+    font-size: var(--cell-weather-size, 14px);
+    line-height: 1;
+    pointer-events: none;
+    z-index: 2;
+  }
+  .cell-weather-ico.left { right: auto; left: 3px; }
+  .cell-weather-ico.shift-left { right: 11px; }
+  .weather-hero {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #EFF6FF 0%, #F8FAFC 100%);
+    border: 1px solid #DBEAFE;
+    margin-bottom: 10px;
+  }
+  .weather-hero-left { display: flex; align-items: center; gap: 10px; }
+  .weather-hero-ico { font-size: 36px; line-height: 1; }
+  .weather-hero-temp { font-size: 26px; font-weight: 800; color: #0F172A; line-height: 1.1; }
+  .weather-hero-sub { font-size: 12px; color: #475569; margin-top: 2px; }
+  .weather-days-list { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+  .weather-day-row {
+    display: grid;
+    grid-template-columns: 62px 28px 1fr auto auto;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 10px;
+    border-radius: 10px;
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    font-size: 12.5px;
+  }
+  .weather-day-row.is-today { background: #EFF6FF; border-color: #BFDBFE; font-weight: 700; }
+  .weather-city-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px; }
+  .weather-city-btn {
+    padding: 8px 6px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: #FFFFFF;
+    color: var(--text);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+  }
+  .weather-city-btn.active { background: #2563EB; color: #FFFFFF; border-color: #2563EB; }
+  @media (max-width: 390px) {
+    .sub-toolbar { gap: 4px; padding: 5px 6px; }
+    .sub-toolbar .seg-btn { padding: 4px 6px; font-size: 11px; }
+    .sub-toolbar .pill-btn { padding: 4px 7px; font-size: 11px; }
+    .weather-chip { padding: 4px 6px; font-size: 11px; }
   }
 
   .seg-group {
@@ -1634,6 +1726,10 @@
       <button class="seg-btn" data-layout="single">1달</button>
       <button class="seg-btn" data-layout="dual">2달</button>
     </div>
+    <button class="weather-chip" id="btnWeatherQuick" type="button" aria-label="날씨 및 지역 설정">
+      <span class="wc-ico" id="wcIco">☀️</span>
+      <span class="wc-txt" id="wcTxt">대전 --°</span>
+    </button>
     <button class="pill-btn" id="btnLeaveQuick">연차 잔여 15일</button>
   </div>
 
@@ -2260,6 +2356,307 @@
     };
   }
 
+  function defaultWeather() {
+    return {
+      enabled: true,
+      showInCells: true,
+      cellIconSize: 14,
+      cityKey: "daejeon"
+    };
+  }
+
+  function applyWeatherStyle() {
+    const wCfg = state.weather || defaultWeather();
+    const sz = Math.max(10, Math.min(22, Number(wCfg.cellIconSize) || 14));
+    document.documentElement.style.setProperty("--cell-weather-size", `${sz}px`);
+  }
+
+  const WEATHER_CACHE_KEY = "shiftman_weather_cache_v1";
+  const WEATHER_CITIES = [
+    { key: "daejeon",   name: "대전", lat: 36.3504, lon: 127.3845 },
+    { key: "seoul",     name: "서울", lat: 37.5665, lon: 126.9780 },
+    { key: "sejong",    name: "세종", lat: 36.4800, lon: 127.2890 },
+    { key: "cheongju",  name: "청주", lat: 36.6424, lon: 127.4890 },
+    { key: "cheonan",   name: "천안", lat: 36.8151, lon: 127.1139 },
+    { key: "incheon",   name: "인천", lat: 37.4563, lon: 126.7052 },
+    { key: "suwon",     name: "수원", lat: 37.2636, lon: 127.0286 },
+    { key: "daegu",     name: "대구", lat: 35.8714, lon: 128.6014 },
+    { key: "gwangju",   name: "광주", lat: 35.1595, lon: 126.8526 },
+    { key: "busan",     name: "부산", lat: 35.1796, lon: 129.0756 },
+    { key: "ulsan",     name: "울산", lat: 35.5384, lon: 129.3114 },
+    { key: "jeonju",    name: "전주", lat: 35.8242, lon: 127.1480 },
+    { key: "chuncheon", name: "춘천", lat: 37.8813, lon: 127.7298 },
+    { key: "gangneung", name: "강릉", lat: 37.7519, lon: 128.8761 },
+    { key: "jeju",      name: "제주", lat: 33.4996, lon: 126.5312 }
+  ];
+
+  function getWeatherCity(key) {
+    return WEATHER_CITIES.find(c => c.key === key) || WEATHER_CITIES[0];
+  }
+
+  function wmoToInfo(code) {
+    const c = Number(code);
+    if (c === 0) return { icon: "☀️", label: "맑음" };
+    if (c === 1) return { icon: "🌤️", label: "대체로 맑음" };
+    if (c === 2) return { icon: "⛅", label: "구름 조금" };
+    if (c === 3) return { icon: "☁️", label: "흐림" };
+    if (c === 45 || c === 48) return { icon: "🌫️", label: "안개" };
+    if (c >= 51 && c <= 57) return { icon: "🌦️", label: "이슬비" };
+    if ((c >= 61 && c <= 67) || (c >= 80 && c <= 82)) return { icon: "🌧️", label: "비" };
+    if ((c >= 71 && c <= 77) || (c >= 85 && c <= 86)) return { icon: "🌨️", label: "눈" };
+    if (c >= 95) return { icon: "⛈️", label: "뇌우" };
+    return { icon: "🌡️", label: "보통" };
+  }
+
+  function buildSampleWeather(cityKey) {
+    const baseOffsets = { daejeon: 0, seoul: -1, sejong: 0, cheongju: -1, cheonan: -1, incheon: -1, suwon: -1, daegu: 2, gwangju: 2, busan: 4, ulsan: 3, jeonju: 1, chuncheon: -3, gangneung: 1, jeju: 6 };
+    const off = baseOffsets[cityKey] || 0;
+    const patterns = [
+      { code: 0, min: -2, max: 5, pop: 10 }, { code: 2, min: -3, max: 4, pop: 20 },
+      { code: 1, min: -1, max: 6, pop: 10 }, { code: 3, min: 0, max: 5, pop: 30 },
+      { code: 71, min: -2, max: 2, pop: 60 }, { code: 0, min: -4, max: 3, pop: 0 },
+      { code: 1, min: -2, max: 4, pop: 10 }
+    ];
+    const [sy, sm, sd] = TODAY_ISO.split("-").map(Number);
+    const days = patterns.map((p, i) => {
+      const dt = new Date(Date.UTC(sy, sm - 1, sd + i));
+      return {
+        date: formatIso(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate()),
+        code: p.code, tMin: p.min + off, tMax: p.max + off, pop: p.pop
+      };
+    });
+    return { isSample: true, cityKey, fetchedAt: Date.now(), current: { temp: 3 + off, code: 0, humidity: 48 }, days };
+  }
+
+  let weatherMemory = null;
+  let weatherLoading = false;
+
+  function loadWeatherCache(cityKey) {
+    try {
+      const raw = localStorage.getItem(WEATHER_CACHE_KEY);
+      if (!raw) return null;
+      const obj = JSON.parse(raw);
+      if (obj && obj.cityKey === cityKey && obj.current && Array.isArray(obj.days)) return obj;
+    } catch (_) {}
+    return null;
+  }
+
+  function saveWeatherCache(data) {
+    try { localStorage.setItem(WEATHER_CACHE_KEY, JSON.stringify(data)); } catch (_) {}
+  }
+
+  function getActiveWeatherData() {
+    const wCfg = state.weather || defaultWeather();
+    const city = getWeatherCity(wCfg.cityKey);
+    return (weatherMemory && weatherMemory.cityKey === city.key)
+      ? weatherMemory
+      : (loadWeatherCache(city.key) || buildSampleWeather(city.key));
+  }
+
+  function getDayWeather(iso) {
+    const wCfg = state.weather || defaultWeather();
+    if (!wCfg.enabled && !wCfg.showInCells) return null;
+    const data = getActiveWeatherData();
+    if (!data || !Array.isArray(data.days)) return null;
+    const d = data.days.find(x => x.date === iso);
+    return d ? { ...d, isSample: !!data.isSample, cityKey: data.cityKey } : null;
+  }
+
+  function renderWeatherChip() {
+    const btn = document.getElementById("btnWeatherQuick");
+    if (!btn) return;
+    const wCfg = state.weather || defaultWeather();
+    if (!wCfg.enabled) { btn.style.display = "none"; return; }
+    btn.style.display = "inline-flex";
+    const city = getWeatherCity(wCfg.cityKey);
+    const icoEl = document.getElementById("wcIco");
+    const txtEl = document.getElementById("wcTxt");
+    const oldTag = btn.querySelector(".wc-tag");
+    if (oldTag) oldTag.remove();
+    if (weatherLoading && (!weatherMemory || weatherMemory.cityKey !== city.key)) {
+      icoEl.textContent = "⏳"; txtEl.textContent = `${city.name} 조회중`; return;
+    }
+    const data = getActiveWeatherData();
+    const info = wmoToInfo(data.current.code);
+    icoEl.textContent = info.icon;
+    txtEl.textContent = `${city.name} ${Math.round(data.current.temp)}°`;
+    if (data.isSample) {
+      const tag = document.createElement("span"); tag.className = "wc-tag"; tag.textContent = "예시";
+      btn.appendChild(tag);
+    }
+  }
+
+  async function fetchWeather(force) {
+    const wCfg = state.weather || defaultWeather();
+    if (!wCfg.enabled && !wCfg.showInCells) { renderWeatherChip(); return null; }
+    const city = getWeatherCity(wCfg.cityKey);
+    const cached = loadWeatherCache(city.key);
+    if (!force && cached && !cached.isSample && (Date.now() - (cached.fetchedAt || 0) < 30 * 60 * 1000)) {
+      weatherMemory = cached;
+      renderWeatherChip();
+      return cached;
+    }
+    weatherLoading = true;
+    renderWeatherChip();
+    try {
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${city.lat}&longitude=${city.lon}&current=temperature_2m,weather_code,relative_humidity_2m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FSeoul&forecast_days=7`;
+      const ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(() => ctrl.abort(), 5000) : null;
+      const res = await fetch(url, ctrl ? { signal: ctrl.signal } : undefined);
+      if (timer) clearTimeout(timer);
+      if (!res.ok) throw new Error("http " + res.status);
+      const j = await res.json();
+      const days = (j.daily && Array.isArray(j.daily.time)) ? j.daily.time.map((dt, i) => ({
+        date: dt,
+        code: j.daily.weather_code[i],
+        tMin: j.daily.temperature_2m_min[i],
+        tMax: j.daily.temperature_2m_max[i],
+        pop: (j.daily.precipitation_probability_max && j.daily.precipitation_probability_max[i] != null) ? j.daily.precipitation_probability_max[i] : 0
+      })) : [];
+      const data = {
+        isSample: false, cityKey: city.key, fetchedAt: Date.now(),
+        current: { temp: j.current.temperature_2m, code: j.current.weather_code, humidity: j.current.relative_humidity_2m },
+        days
+      };
+      weatherMemory = data;
+      saveWeatherCache(data);
+      weatherLoading = false;
+      renderWeatherChip();
+      if (activeTab === "calendar" && !settingsOpen) renderCalendar();
+      return data;
+    } catch (_) {
+      weatherLoading = false;
+      const fallback = (cached && !cached.isSample) ? cached : buildSampleWeather(city.key);
+      weatherMemory = fallback;
+      renderWeatherChip();
+      return fallback;
+    }
+  }
+
+  function fmtWeatherTime(ts) {
+    if (!ts) return "";
+    const d = new Date(ts);
+    return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  }
+
+  function openWeatherModal() {
+    if (!state.weather) state.weather = defaultWeather();
+    openModal("날씨 · 지역 설정", body => {
+      const renderContent = () => {
+        body.innerHTML = "";
+        const wCfg = state.weather;
+        const city = getWeatherCity(wCfg.cityKey);
+        const data = getActiveWeatherData();
+        const curInfo = wmoToInfo(data.current.code);
+        const todayDay = data.days && data.days[0];
+
+        const hero = document.createElement("div"); hero.className = "weather-hero";
+        hero.innerHTML = `
+          <div class="weather-hero-left">
+            <div class="weather-hero-ico">${curInfo.icon}</div>
+            <div>
+              <div class="weather-hero-temp">${escapeHtml(city.name)} ${Math.round(data.current.temp)}°C</div>
+              <div class="weather-hero-sub">${escapeHtml(curInfo.label)}${todayDay ? ` · 최저 ${Math.round(todayDay.tMin)}° / 최고 ${Math.round(todayDay.tMax)}°` : ""}${data.current.humidity != null ? ` · 습도 ${Math.round(data.current.humidity)}%` : ""}</div>
+              <div class="muted" style="margin-top:3px;font-size:11px;">${data.isSample ? "웹 미리보기·오프라인 예시 날씨 (정식 APK에서 실시간)" : `실시간(Open-Meteo) · ${fmtWeatherTime(data.fetchedAt)} 갱신`}</div>
+            </div>
+          </div>
+        `;
+        const refBtn = document.createElement("button");
+        refBtn.className = "btn btn-outline";
+        refBtn.style.padding = "6px 10px"; refBtn.style.fontSize = "12px"; refBtn.style.flexShrink = "0";
+        refBtn.textContent = weatherLoading ? "조회중…" : "새로고침";
+        refBtn.disabled = weatherLoading;
+        refBtn.addEventListener("click", async () => {
+          refBtn.textContent = "조회중…"; refBtn.disabled = true;
+          const next = await fetchWeather(true);
+          if (modalOpen) renderContent();
+          if (next && !next.isSample) showToast("최신 날씨를 불러왔어요.");
+          else showToast("실시간 연결 불가: 예시 날씨로 표시 중입니다.");
+        });
+        hero.appendChild(refBtn);
+        body.appendChild(hero);
+
+        const dayTitle = document.createElement("div"); dayTitle.className = "field-label";
+        dayTitle.textContent = "7일 예보 (오늘~7일)";
+        body.appendChild(dayTitle);
+        const list = document.createElement("div"); list.className = "weather-days-list";
+        (data.days || []).slice(0, 7).forEach((dy, idx) => {
+          const [yy, mm, dd] = dy.date.split("-").map(Number);
+          const dow = new Date(Date.UTC(yy, mm - 1, dd)).getUTCDay();
+          const inf = wmoToInfo(dy.code);
+          const row = document.createElement("div");
+          row.className = "weather-day-row" + (idx === 0 ? " is-today" : "");
+          row.innerHTML = `
+            <span>${idx === 0 ? "오늘" : `${mm}/${dd}(${WEEKDAYS[dow]})`}</span>
+            <span style="font-size:15px;text-align:center;">${inf.icon}</span>
+            <span style="color:#475569;font-size:12px;">${escapeHtml(inf.label)}</span>
+            <span style="color:#2563EB;font-size:11.5px;min-width:36px;text-align:right;">💧${Math.round(dy.pop || 0)}%</span>
+            <span style="font-variant-numeric:tabular-nums;min-width:58px;text-align:right;"><span style="color:#3B82F6;">${Math.round(dy.tMin)}°</span>/<span style="color:#EF4444;">${Math.round(dy.tMax)}°</span></span>
+          `;
+          list.appendChild(row);
+        });
+        body.appendChild(list);
+
+        const cityTitle = document.createElement("div"); cityTitle.className = "field-label"; cityTitle.textContent = "지역 선택";
+        body.appendChild(cityTitle);
+        const grid = document.createElement("div"); grid.className = "weather-city-grid";
+        WEATHER_CITIES.forEach(c => {
+          const b = document.createElement("button"); b.type = "button";
+          b.className = "weather-city-btn" + (wCfg.cityKey === c.key ? " active" : "");
+          b.textContent = c.name;
+          b.addEventListener("click", async () => {
+            wCfg.cityKey = c.key; saveState();
+            weatherMemory = loadWeatherCache(c.key) || buildSampleWeather(c.key);
+            renderWeatherChip(); renderCalendar(); renderContent();
+            await fetchWeather(true);
+            if (modalOpen) renderContent();
+            showToast(`날씨 지역: ${c.name}`);
+          });
+          grid.appendChild(b);
+        });
+        body.appendChild(grid);
+
+        const addToggle = (title, desc, checked, onChange) => {
+          const tRow = document.createElement("div"); tRow.className = "toggle-row"; tRow.style.marginTop = "4px";
+          tRow.innerHTML = `<div><div class="ctrl-label">${title}</div><div class="muted">${desc}</div></div>`;
+          const sw = document.createElement("label"); sw.className = "switch";
+          const chk = document.createElement("input"); chk.type = "checkbox"; chk.checked = checked;
+          chk.addEventListener("change", () => onChange(chk.checked));
+          sw.innerHTML = `<span class="slider"></span>`; sw.prepend(chk);
+          tRow.appendChild(sw); body.appendChild(tRow);
+        };
+        addToggle("연차줄 가운데에 날씨 표시", "끄면 숨기고 설정에서 다시 켤 수 있어요.", !!wCfg.enabled, v => {
+          wCfg.enabled = v; saveState(); renderWeatherChip();
+          if (v) fetchWeather(false);
+        });
+        addToggle("달력 칸마다 날씨 아이콘 표시", "오늘~7일치 예보를 각 칸 구석에 표시해요.", wCfg.showInCells !== false, v => {
+          wCfg.showInCells = v; saveState(); renderCalendar();
+          if (v) fetchWeather(false);
+        });
+        const szRow = document.createElement("div"); szRow.style.marginTop = "10px";
+        const curSz = Math.max(10, Math.min(22, Number(wCfg.cellIconSize) || 14));
+        const szHead = document.createElement("div");
+        szHead.style.display = "flex"; szHead.style.justifyContent = "space-between"; szHead.style.alignItems = "center"; szHead.style.marginBottom = "4px";
+        const szLbl = document.createElement("span"); szLbl.className = "ctrl-label"; szLbl.textContent = "달력 칸 날씨 아이콘 크기";
+        const szVal = document.createElement("span"); szVal.className = "badge"; szVal.textContent = `${curSz}px`;
+        szHead.appendChild(szLbl); szHead.appendChild(szVal);
+        const szInput = document.createElement("input");
+        szInput.type = "range"; szInput.min = "10"; szInput.max = "22"; szInput.step = "1"; szInput.value = String(curSz);
+        szInput.style.width = "100%";
+        szInput.addEventListener("input", () => {
+          const v = Number(szInput.value) || 14;
+          wCfg.cellIconSize = v;
+          szVal.textContent = `${v}px`;
+          applyWeatherStyle();
+        });
+        szInput.addEventListener("change", () => { saveState(); });
+        szRow.appendChild(szHead); szRow.appendChild(szInput);
+        body.appendChild(szRow);
+      };
+      renderContent();
+    });
+  }
+
   function defaultState() {
     const subRules = {};
     SUB_CYCLE.forEach(c => {
@@ -2287,6 +2684,7 @@
       dateColors: defaultDateColors(),
       annualLeave: defaultAnnualLeave(),
       displayOptions: defaultDisplayOptions(),
+      weather: defaultWeather(),
       fixedNote: "",
       customHolidays: {},
       disabledHolidays: {},
@@ -2413,6 +2811,7 @@
         if (dopt.lunarMode !== "1_15" && dopt.lunarMode !== "all" && dopt.lunarMode !== "off") dopt.lunarMode = "1_15";
         return dopt;
       })(),
+      weather: { ...defaultWeather(), ...(parsed.weather || {}) },
       customHolidays: (parsed.customHolidays && typeof parsed.customHolidays === "object") ? { ...parsed.customHolidays } : {},
       disabledHolidays: (parsed.disabledHolidays && typeof parsed.disabledHolidays === "object") ? { ...parsed.disabledHolidays } : {},
       colleagueViewDir: parsed.colleagueViewDir === "vertical" ? "vertical" : "horizontal",
@@ -3000,6 +3399,20 @@
       body.appendChild(dot);
     }
 
+    if (!isPreview && state.weather && state.weather.showInCells !== false) {
+      const dw = getDayWeather(info.iso);
+      if (dw) {
+        const wi = document.createElement("span");
+        const hasMemoDot = (info.dayMemo || info.ruleMemo) && state.displayOptions.showMemoDot;
+        let cls = "cell-weather-ico";
+        if (sAnchor === "bottom-right") cls += " left";
+        else if (hasMemoDot) cls += " shift-left";
+        wi.className = cls;
+        wi.textContent = wmoToInfo(dw.code).icon;
+        body.appendChild(wi);
+      }
+    }
+
     // 음력 날짜 표시 (달력 칸): 설정 lunarMode(1·15일 / 모든 날짜 / 팝업만)에 따라 표시
     if (!isPreview) {
       const lunarInfo = getLunarInfo(info.y, info.m, info.d);
@@ -3206,17 +3619,98 @@
 
   /* Modal helpers */
   const overlay = document.getElementById("modalOverlay");
+  const modalSheet = document.getElementById("modalSheet");
   const modalTitle = document.getElementById("modalTitle");
   const modalBody = document.getElementById("modalBody");
+  let sheetCloseTimer = null;
+
+  function resetSheetTransform() {
+    if (sheetCloseTimer) { clearTimeout(sheetCloseTimer); sheetCloseTimer = null; }
+    modalSheet.style.transition = "";
+    modalSheet.style.transform = "";
+    overlay.style.background = "";
+  }
 
   function openModal(title, renderFn) {
+    resetSheetTransform();
     modalTitle.textContent = title;
     modalBody.innerHTML = "";
+    modalBody.scrollTop = 0;
     renderFn(modalBody);
     overlay.classList.add("open");
     modalOpen = true;
   }
-  function closeModal() { overlay.classList.remove("open"); modalOpen = false; }
+  function closeModal() {
+    overlay.classList.remove("open");
+    modalOpen = false;
+    resetSheetTransform();
+  }
+
+  /* 바텀 시트 아래로 쓸어내려 닫기 */
+  (function setupSheetSwipeClose() {
+    let tracking = false, dragging = false, fromHeader = false;
+    let startY = 0, startX = 0, startTime = 0, currentDy = 0;
+
+    modalSheet.addEventListener("touchstart", e => {
+      if (!modalOpen || e.touches.length !== 1) return;
+      const t = e.target;
+      if (t && t.closest && t.closest("input[type='range'], select, textarea")) return;
+      const inHeader = !!(t && t.closest && t.closest(".sheet-handle, .sheet-header"));
+      if (inHeader && t.closest && t.closest("button")) return;
+      fromHeader = inHeader;
+      if (!fromHeader && modalBody.scrollTop > 1) return;
+      tracking = true; dragging = false;
+      startY = e.touches[0].clientY; startX = e.touches[0].clientX;
+      startTime = Date.now(); currentDy = 0;
+    }, { passive: true });
+
+    modalSheet.addEventListener("touchmove", e => {
+      if (!tracking || e.touches.length !== 1) return;
+      const dy = e.touches[0].clientY - startY;
+      const dx = e.touches[0].clientX - startX;
+      if (!dragging) {
+        if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) { tracking = false; return; }
+        if (dy < 0) { if (!fromHeader) tracking = false; return; }
+        if (dy < 8) return;
+        if (!fromHeader && modalBody.scrollTop > 1) { tracking = false; return; }
+        dragging = true;
+        modalSheet.style.transition = "none";
+      }
+      if (dy <= 0) {
+        currentDy = 0;
+        modalSheet.style.transform = "translate3d(0, 0, 0)";
+        overlay.style.background = "";
+        return;
+      }
+      currentDy = dy;
+      modalSheet.style.transform = `translate3d(0, ${dy}px, 0)`;
+      const fade = Math.max(0.08, 0.45 * (1 - Math.min(dy, 320) / 360));
+      overlay.style.background = `rgba(15, 23, 42, ${fade.toFixed(3)})`;
+      if (e.cancelable) e.preventDefault();
+    }, { passive: false });
+
+    const finishDrag = () => {
+      if (!tracking) return;
+      tracking = false;
+      if (!dragging) return;
+      dragging = false;
+      const velocity = currentDy / Math.max(1, Date.now() - startTime);
+      if (currentDy >= 85 || (currentDy >= 38 && velocity >= 0.42)) {
+        modalSheet.style.transition = "transform 0.18s ease-in";
+        modalSheet.style.transform = "translate3d(0, 100%, 0)";
+        overlay.style.background = "rgba(15, 23, 42, 0)";
+        sheetCloseTimer = setTimeout(() => { closeModal(); }, 180);
+      } else {
+        modalSheet.style.transition = "transform 0.2s cubic-bezier(0.22, 1, 0.36, 1)";
+        modalSheet.style.transform = "translate3d(0, 0, 0)";
+        overlay.style.background = "";
+        sheetCloseTimer = setTimeout(() => { resetSheetTransform(); }, 210);
+      }
+      currentDy = 0;
+    };
+    modalSheet.addEventListener("touchend", finishDrag, { passive: true });
+    modalSheet.addEventListener("touchcancel", finishDrag, { passive: true });
+  })();
   function openConfirm(title, message, confirmText, onYes) {
     openModal(title, body => {
       const msg = document.createElement("div");
@@ -4553,6 +5047,16 @@
     lunarCard.appendChild(lunarDesc);
     box.appendChild(lunarCard);
 
+    const wRowCard = document.createElement("div"); wRowCard.className = "ctrl-card"; wRowCard.style.padding = "10px 12px";
+    const wCfg = state.weather || defaultWeather();
+    const wCity = getWeatherCity(wCfg.cityKey);
+    wRowCard.innerHTML = `<div class="card-title">날씨 표시 (연차줄 · 달력 칸) <span class="badge">${wCfg.enabled ? escapeHtml(wCity.name) : "꺼짐"}</span></div><div class="muted" style="margin-bottom:8px;">연차줄 가운데 현재 날씨와 달력 칸별 날씨 아이콘(오늘~7일)을 켜고 끄며 지역을 바꿀 수 있습니다.</div>`;
+    const wOpenBtn = document.createElement("button"); wOpenBtn.className = "btn btn-outline btn-block";
+    wOpenBtn.textContent = "날씨 · 지역 설정 열기";
+    wOpenBtn.addEventListener("click", openWeatherModal);
+    wRowCard.appendChild(wOpenBtn);
+    box.appendChild(wRowCard);
+
     const card = document.createElement("div"); card.className = "ctrl-card";
     card.innerHTML = `<div class="card-title">공휴일 · 달력 칸 표시 옵션</div>`;
     [
@@ -4657,6 +5161,14 @@
         lunarLine.className = "modal-lunar-line";
         lunarLine.textContent = getLunarPopupText(modalLunarInfo);
         body.appendChild(lunarLine);
+      }
+      const dw = getDayWeather(info.iso);
+      if (dw) {
+        const inf = wmoToInfo(dw.code);
+        const wLine = document.createElement("div");
+        wLine.className = "modal-lunar-line";
+        wLine.textContent = `${inf.icon} ${getWeatherCity(dw.cityKey).name} ${inf.label} · 최저 ${Math.round(dw.tMin)}° / 최고 ${Math.round(dw.tMax)}° · 강수 ${Math.round(dw.pop || 0)}%${dw.isSample ? " (예시)" : ""}`;
+        body.appendChild(wLine);
       }
       const list = document.createElement("div");
       list.className = "qs-list";
@@ -6186,6 +6698,8 @@
   document.getElementById("btnPrev").addEventListener("click", () => { if (activeTab === "calendar") slideBy(-1); else { currentYM = addMonths(currentYM, -1); renderActiveTab(); } });
   document.getElementById("btnNext").addEventListener("click", () => { if (activeTab === "calendar") slideBy(1); else { currentYM = addMonths(currentYM, 1); renderActiveTab(); } });
   document.getElementById("btnToday").addEventListener("click", () => { refreshToday(); currentYM = { y: TODAY.y, m: TODAY.m }; renderAll(); showToast("오늘 달로 이동했습니다."); });
+  const btnWeatherQuick = document.getElementById("btnWeatherQuick");
+  if (btnWeatherQuick) btnWeatherQuick.addEventListener("click", openWeatherModal);
   document.querySelectorAll(".seg-btn[data-layout]").forEach(btn => btn.addEventListener("click", () => { state.layoutMode = btn.dataset.layout; saveState(); renderCalendar(); }));
   document.querySelectorAll(".tab-btn").forEach(btn => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
 
@@ -6205,6 +6719,9 @@
     if (before !== TODAY_ISO) renderAll();
   }, 60000);
 
+  applyWeatherStyle();
+  renderWeatherChip();
+  fetchWeather(false);
   renderCalendar();
 })();
 </script>
