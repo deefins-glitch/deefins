@@ -2720,6 +2720,10 @@
       autoGrade: true,
       autoIns: true,
       autoUnion: true,
+      autoTax: true,
+      taxDependents: 2,
+      taxChildren: 0,
+      taxNonTax: 200000,
       fixedDeductions: { incomeTax: 0, localTax: 0, healthIns: 0, pension: 0, employIns: 0, unionFee: 0 },
       months: {},
       extrasByMonth: {}
@@ -2733,6 +2737,10 @@
     const autoGrade = typeof raw.autoGrade === "boolean" ? raw.autoGrade : true;
     const autoIns = typeof raw.autoIns === "boolean" ? raw.autoIns : true;
     const autoUnion = typeof raw.autoUnion === "boolean" ? raw.autoUnion : true;
+    const autoTax = typeof raw.autoTax === "boolean" ? raw.autoTax : true;
+    const taxDependents = Math.max(1, Math.min(11, Math.floor(Number(raw.taxDependents) || 2)));
+    const taxChildren = Math.max(0, Math.min(10, Math.floor(Number(raw.taxChildren) || 0)));
+    const taxNonTax = Math.max(0, Math.floor(Number(raw.taxNonTax != null ? raw.taxNonTax : 200000) || 0));
     const fdIn = (raw.fixedDeductions && typeof raw.fixedDeductions === "object") ? raw.fixedDeductions : {};
     const fixedDeductions = {};
     SALARY_DEDUCTION_FIELDS.forEach(f => {
@@ -2764,10 +2772,62 @@
           }));
       });
     }
-    return { grade, autoGrade, autoIns, autoUnion, fixedDeductions, months, extrasByMonth };
+    return { grade, autoGrade, autoIns, autoUnion, autoTax, taxDependents, taxChildren, taxNonTax, fixedDeductions, months, extrasByMonth };
   }
   function salRound(x) { return Math.floor(x + 0.5); }
   function salFloor10(x) { return Math.floor(x / 10) * 10; }
+  function calcNtsMonthlyIncomeTax(monthlyGross, dependents, children820, nonTax) {
+    const t = Math.max(0, (Number(monthlyGross) || 0) - (Number(nonTax) || 0));
+    if (t <= 0) return 0;
+    const annual = t * 12;
+    let empDed = 0;
+    if (annual <= 5000000) empDed = annual * 0.70;
+    else if (annual <= 15000000) empDed = 3500000 + (annual - 5000000) * 0.40;
+    else if (annual <= 45000000) empDed = 7500000 + (annual - 15000000) * 0.15;
+    else if (annual <= 100000000) empDed = 12000000 + (annual - 45000000) * 0.05;
+    else empDed = Math.min(20000000, 14750000 + (annual - 100000000) * 0.02);
+    const earnedInc = annual - empDed;
+    const dep = Math.max(1, Math.floor(Number(dependents) || 2));
+    const persDed = dep * 1500000;
+    const penDed = Math.min(annual * 0.045, 6370000 * 12 * 0.045);
+    let sp = 0;
+    if (dep === 1) {
+      if (annual <= 30000000) sp = 3100000 + annual * 0.04;
+      else if (annual <= 45000000) sp = 3100000 + annual * 0.04 - (annual - 30000000) * 0.05;
+      else if (annual <= 70000000) sp = 3100000 + annual * 0.015;
+      else if (annual <= 120000000) sp = 3100000 + annual * 0.005;
+      else sp = 3100000;
+    } else if (dep === 2) {
+      if (annual <= 30000000) sp = 3600000 + annual * 0.04;
+      else if (annual <= 45000000) sp = 3600000 + annual * 0.04 - (annual - 30000000) * 0.05;
+      else if (annual <= 70000000) sp = 3600000 + annual * 0.02;
+      else if (annual <= 120000000) sp = 3600000 + annual * 0.01;
+      else sp = 3600000;
+    } else {
+      if (annual <= 30000000) sp = 5000000 + annual * 0.07;
+      else if (annual <= 45000000) sp = 5000000 + annual * 0.07 - (annual - 30000000) * 0.05;
+      else if (annual <= 70000000) sp = 5000000 + annual * 0.05;
+      else if (annual <= 120000000) sp = 5000000 + annual * 0.03;
+      else sp = 5000000 + annual * 0.02;
+      if (annual > 40000000) sp += (annual - 40000000) * 0.04;
+    }
+    const taxBase = Math.max(0, earnedInc - persDed - penDed - sp);
+    let rawTax = 0;
+    if (taxBase <= 14000000) rawTax = taxBase * 0.06;
+    else if (taxBase <= 50000000) rawTax = 840000 + (taxBase - 14000000) * 0.15;
+    else if (taxBase <= 88000000) rawTax = 6240000 + (taxBase - 50000000) * 0.24;
+    else rawTax = 15360000 + (taxBase - 88000000) * 0.35;
+    let tc = rawTax <= 1300000 ? rawTax * 0.55 : 715000 + (rawTax - 1300000) * 0.30;
+    const tcCap = annual <= 33000000 ? 740000 : (annual <= 70000000 ? 660000 : 500000);
+    tc = Math.min(tc, tcCap);
+    const ch = Math.max(0, Math.floor(Number(children820) || 0));
+    let childTc = 0;
+    if (ch === 1) childTc = 150000;
+    else if (ch === 2) childTc = 350000;
+    else if (ch >= 3) childTc = 350000 + (ch - 2) * 300000;
+    const annualFinal = Math.max(0, rawTax - tc - childTc);
+    return salFloor10(annualFinal / 12);
+  }
   function fmtWon(n) { return (Math.round(Number(n) || 0)).toLocaleString("ko-KR") + "원"; }
   function countSundaysInMonth(y, m) {
     const dMax = daysInMonth(y, m);
@@ -2864,8 +2924,9 @@
     const healthIns = sal.autoIns ? autoHealthTotal : (Number(fd.healthIns) || 0);
     const employIns = sal.autoIns ? autoEmploy : (Number(fd.employIns) || 0);
     const unionFee = sal.autoUnion ? autoUnionFee : (Number(fd.unionFee) || 0);
-    const incomeTax = Number(fd.incomeTax) || 0;
-    const localTax = (Number(fd.localTax) || 0) > 0 ? Number(fd.localTax) : salRound(incomeTax * 0.1);
+    const autoIncomeTax = calcNtsMonthlyIncomeTax(gross, sal.taxDependents, sal.taxChildren, sal.taxNonTax);
+    const incomeTax = sal.autoTax ? autoIncomeTax : (Number(fd.incomeTax) || 0);
+    const localTax = sal.autoTax ? salFloor10(incomeTax * 0.1) : ((Number(fd.localTax) || 0) > 0 ? Number(fd.localTax) : salFloor10(incomeTax * 0.1));
     const insTotal = pension + healthIns + employIns;
     const taxTotal = incomeTax + localTax;
     const fixedDed = insTotal + unionFee + taxTotal;
@@ -2877,7 +2938,7 @@
     return {
       ymKey, rate, grade, autoGrade: !!sal.autoGrade, hireInfo, adj, weekdayDays, holidayDays, annualDays: annualDaysCount,
       basePay, otPay, nightPay, weeklyPay, holidayPay, annualPay, paidPay,
-      gross, autoIns: !!sal.autoIns, autoUnion: !!sal.autoUnion,
+      gross, autoIns: !!sal.autoIns, autoUnion: !!sal.autoUnion, autoTax: !!sal.autoTax, taxDependents: sal.taxDependents, taxChildren: sal.taxChildren, taxNonTax: sal.taxNonTax,
       pension, healthIns, autoHealthOnly, autoLtc, employIns, insTotal,
       unionFee, incomeTax, localTax, taxTotal,
       fixedDed, extras, extraDed, totalDed, net
@@ -2900,9 +2961,26 @@
       let draftAutoGrade = !!sal.autoGrade;
       let draftAutoIns = !!sal.autoIns;
       let draftAutoUnion = !!sal.autoUnion;
+      let draftAutoTax = !!sal.autoTax;
       body.appendChild(makeToggle("입사일 기준 호봉 자동 계산 (3년 승급)", draftAutoGrade, v => { draftAutoGrade = v; }));
       body.appendChild(makeToggle("4대보험 자동 계산 (2026년 요율)", draftAutoIns, v => { draftAutoIns = v; }));
-      body.appendChild(makeToggle("노조비 자동 계산 (시급×274×2%)", draftAutoUnion, v => { draftAutoUnion = v; }));
+      body.appendChild(makeToggle("노조비 자동 계산 (세전×2% 상한)", draftAutoUnion, v => { draftAutoUnion = v; }));
+      body.appendChild(makeToggle("소득세 · 주민세 자동 계산 (간이세액)", draftAutoTax, v => { draftAutoTax = v; }));
+
+      const taxRow = document.createElement("div");
+      taxRow.style.cssText = "display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:6px;margin:8px 0 6px;";
+      const makeMini = (lbl, val, min, max) => {
+        const w = document.createElement("div");
+        const l = document.createElement("div"); l.style.cssText = "font-size:11px;font-weight:700;color:#64748B;margin-bottom:3px;"; l.textContent = lbl;
+        const i = document.createElement("input"); i.type = "number"; i.inputMode = "numeric"; i.min = String(min); i.max = String(max); i.className = "input"; i.style.padding = "7px 8px"; i.value = String(val);
+        w.appendChild(l); w.appendChild(i);
+        return { w, i };
+      };
+      const depInp = makeMini("부양가족(명)", sal.taxDependents || 2, 1, 11);
+      const chInp = makeMini("8~20세 자녀", sal.taxChildren || 0, 0, 10);
+      const ntInp = makeMini("비과세(원)", sal.taxNonTax != null ? sal.taxNonTax : 200000, 0, 5000000);
+      taxRow.appendChild(depInp.w); taxRow.appendChild(chInp.w); taxRow.appendChild(ntInp.w);
+      body.appendChild(taxRow);
 
       const noteTop = document.createElement("div");
       noteTop.className = "muted";
@@ -2942,6 +3020,10 @@
         sal.autoGrade = draftAutoGrade;
         sal.autoIns = draftAutoIns;
         sal.autoUnion = draftAutoUnion;
+        sal.autoTax = draftAutoTax;
+        sal.taxDependents = Math.max(1, Math.min(11, Math.floor(Number(depInp.i.value) || 2)));
+        sal.taxChildren = Math.max(0, Math.min(10, Math.floor(Number(chInp.i.value) || 0)));
+        sal.taxNonTax = Math.max(0, Math.floor(Number(ntInp.i.value) || 0));
         SALARY_DEDUCTION_FIELDS.forEach(f => {
           const v = Math.floor(Number(inputs[f.key].value) || 0);
           sal.fixedDeductions[f.key] = v >= 0 ? v : 0;
@@ -6816,7 +6898,7 @@
           ${salData.annualDays > 0 ? `<div class="sal-row"><span class="lbl">연차유급 <span class="sub">${salData.annualDays}일 자동</span></span><span class="val">${fmtWon(salData.annualPay)}</span></div>` : ""}
           <div class="sal-row"><span class="lbl">4대보험 <span class="sub">${salData.autoIns ? "2026 자동 · 국민+건강/장기요양+고용" : "수동 고정"}</span></span><span class="val" style="color:#EA580C;">−${fmtWon(salData.insTotal)}</span></div>
           <div class="sal-row"><span class="lbl">노조비 <span class="sub">${salData.autoUnion ? "세전×2% (상한 시급×274×2%)" : "수동 고정"}</span></span><span class="val" style="color:#EA580C;">−${fmtWon(salData.unionFee)}</span></div>
-          <div class="sal-row"><span class="lbl">소득세 · 주민세 <span class="sub">${salData.taxTotal > 0 ? "설정값 반영" : "공제 설정에서 입력"}</span></span><span class="val" style="color:#EA580C;">−${fmtWon(salData.taxTotal)}</span></div>
+          <div class="sal-row"><span class="lbl">소득세 · 주민세 <span class="sub">${salData.autoTax ? `간이세액 자동 (${salData.taxDependents}인·비과세${Math.round(salData.taxNonTax/10000)}만)` : "수동 고정"}</span></span><span class="val" style="color:#EA580C;">−${fmtWon(salData.taxTotal)}</span></div>
         </div>
         <div style="border-top:1px solid #E2E8F0;margin-top:8px;padding-top:10px;">
           <div style="display:flex;align-items:center;justify-content:space-between;">
